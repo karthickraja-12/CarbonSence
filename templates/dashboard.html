@@ -1508,15 +1508,19 @@
   </script>
 
   <!-- AI ADVISOR FLOATING BUTTON - Hidden when sidebar is available -->
+  <!-- AI ADVISOR FLOATING BUTTON - Visible on all screens -->
   <button id="ai-chat-btn"
-    class="fixed bottom-6 left-6 w-16 h-16 rounded-full bg-gradient-to-br from-cyan-electric to-purple-neon flex items-center justify-center shadow-lg hover:scale-110 transition-transform z-50 lg:hidden"
+    class="fixed bottom-6 right-6 w-14 h-14 md:w-16 md:h-16 rounded-full bg-gradient-to-br from-cyan-electric to-purple-neon flex items-center justify-center shadow-lg hover:scale-110 hover:shadow-cyan-500/50 transition-all duration-300 z-50"
     style="box-shadow: 0 0 30px rgba(0, 245, 255, 0.4);" aria-label="Open AI Advisor Chat">
     <span class="text-2xl">🤖</span>
-    <span class="absolute -top-1 -right-1 w-4 h-4 bg-green-400 rounded-full animate-pulse"></span>
+    <span
+      class="absolute -top-1 -right-1 w-4 h-4 bg-green-400 rounded-full animate-pulse border-2 border-[#0a0e1a]"></span>
   </button>
 
   <!-- AI CHAT MODAL - Now positioned on left side, larger size -->
-  <div id="ai-chat-modal" class="fixed bottom-4 left-4 lg:left-[270px] w-[95vw] max-w-[480px] hidden z-50"
+  <!-- AI CHAT MODAL - Positioned bottom-right above floating button -->
+  <div id="ai-chat-modal"
+    class="fixed bottom-24 right-6 w-[95vw] md:w-[400px] max-w-[450px] hidden z-50 origin-bottom-right transition-all duration-300"
     style="font-family: 'Inter', sans-serif;">
     <div class="rounded-2xl overflow-hidden"
       style="background: rgba(15, 23, 42, 0.95); backdrop-filter: blur(20px); border: 1px solid rgba(0, 245, 255, 0.3); box-shadow: 0 25px 60px rgba(0, 0, 0, 0.5), 0 0 40px rgba(0, 245, 255, 0.15);">
