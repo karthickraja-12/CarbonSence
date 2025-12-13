@@ -1,0 +1,1736 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AI Energy Dashboard | Analytics</title>
+  <meta name="description"
+    content="AI-powered energy analytics dashboard with forecasting, anomaly detection, and carbon trading insights">
+
+  <!-- Google Fonts -->
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap"
+    rel="stylesheet">
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            'deep-space': '#0a0e1a',
+            'card-glass': 'rgba(15, 23, 42, 0.85)',
+            'cyan-electric': '#00f5ff',
+            'purple-neon': '#a855f7',
+            'emerald-glow': '#10b981',
+            'amber-pulse': '#f59e0b',
+            'crimson-neon': '#ef4444',
+          },
+          fontFamily: {
+            'inter': ['Inter', 'sans-serif'],
+          },
+        }
+      }
+    }
+  </script>
+
+  <!-- Chart.js -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'Inter', sans-serif;
+      background: linear-gradient(135deg, #0a0e1a 0%, #0f172a 50%, #0a0e1a 100%);
+      min-height: 100vh;
+      color: #ffffff;
+    }
+
+    /* Scrollbar */
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+
+    ::-webkit-scrollbar-track {
+      background: #0a0e1a;
+    }
+
+    ::-webkit-scrollbar-thumb {
+      background: linear-gradient(180deg, #00f5ff, #a855f7);
+      border-radius: 4px;
+    }
+
+    /* Sidebar */
+    .sidebar {
+      position: fixed;
+      left: 0;
+      top: 0;
+      width: 260px;
+      height: 100vh;
+      background: rgba(15, 23, 42, 0.95);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border-right: 1px solid rgba(0, 245, 255, 0.1);
+      padding: 24px;
+      z-index: 100;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .logo {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding-bottom: 24px;
+      margin-bottom: 24px;
+      border-bottom: 1px solid rgba(0, 245, 255, 0.1);
+    }
+
+    .logo-icon {
+      width: 40px;
+      height: 40px;
+      background: linear-gradient(135deg, #00f5ff, #a855f7);
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 20px;
+    }
+
+    .logo-text {
+      font-size: 20px;
+      font-weight: 700;
+      background: linear-gradient(135deg, #00f5ff, #a855f7);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    .nav-link {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 14px 16px;
+      border-radius: 12px;
+      margin-bottom: 8px;
+      text-decoration: none;
+      color: #94a3b8;
+      font-weight: 500;
+      transition: all 0.3s ease;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .nav-link:hover {
+      color: #00f5ff;
+      background: rgba(0, 245, 255, 0.08);
+      transform: translateX(4px);
+    }
+
+    .nav-link.active {
+      color: #00f5ff;
+      background: rgba(0, 245, 255, 0.12);
+    }
+
+    .nav-link.active::before {
+      content: '';
+      position: absolute;
+      left: 0;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 3px;
+      height: 60%;
+      background: linear-gradient(180deg, #00f5ff, #a855f7);
+      border-radius: 0 4px 4px 0;
+    }
+
+    .nav-icon {
+      width: 20px;
+      height: 20px;
+      opacity: 0.8;
+    }
+
+    .sidebar-footer {
+      margin-top: auto;
+    }
+
+    .btn-upload {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      width: 100%;
+      padding: 14px;
+      background: linear-gradient(135deg, rgba(0, 245, 255, 0.15), rgba(168, 85, 247, 0.15));
+      border: 1px solid rgba(0, 245, 255, 0.3);
+      border-radius: 12px;
+      color: #00f5ff;
+      font-weight: 600;
+      text-decoration: none;
+      transition: all 0.3s ease;
+    }
+
+    .btn-upload:hover {
+      background: linear-gradient(135deg, rgba(0, 245, 255, 0.25), rgba(168, 85, 247, 0.25));
+      border-color: #00f5ff;
+      box-shadow: 0 0 30px rgba(0, 245, 255, 0.2);
+    }
+
+    /* Main Content */
+    .main-content {
+      margin-left: 260px;
+      padding: 32px 40px;
+      min-height: 100vh;
+    }
+
+    @media (max-width: 1024px) {
+      .sidebar {
+        width: 100%;
+        height: auto;
+        position: relative;
+        flex-direction: row;
+        flex-wrap: wrap;
+        padding: 16px;
+      }
+
+      .logo {
+        border-bottom: none;
+        padding-bottom: 0;
+        margin-bottom: 0;
+      }
+
+      .nav-links {
+        display: flex;
+        gap: 8px;
+        flex-wrap: wrap;
+        width: 100%;
+        margin-top: 16px;
+      }
+
+      .nav-link {
+        flex: 1;
+        min-width: 120px;
+        justify-content: center;
+      }
+
+      .sidebar-footer {
+        display: none;
+      }
+
+      .main-content {
+        margin-left: 0;
+        padding: 20px;
+      }
+    }
+
+    /* Glass Card */
+    .glass-card {
+      background: rgba(15, 23, 42, 0.75);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border: 1px solid rgba(0, 245, 255, 0.15);
+      border-radius: 20px;
+      padding: 24px;
+      transition: all 0.3s ease;
+    }
+
+    .glass-card:hover {
+      border-color: rgba(0, 245, 255, 0.3);
+      box-shadow: 0 10px 40px rgba(0, 0, 0, 0.3), 0 0 30px rgba(0, 245, 255, 0.08);
+    }
+
+    /* KPI Cards */
+    .kpi-card {
+      background: rgba(15, 23, 42, 0.75);
+      backdrop-filter: blur(20px);
+      border: 1px solid rgba(0, 245, 255, 0.15);
+      border-radius: 20px;
+      padding: 24px;
+      position: relative;
+      overflow: hidden;
+      transition: all 0.3s ease;
+    }
+
+    .kpi-card::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 3px;
+      background: linear-gradient(90deg, var(--accent-color, #00f5ff), transparent);
+    }
+
+    .kpi-card:hover {
+      transform: translateY(-5px);
+      border-color: rgba(0, 245, 255, 0.3);
+      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.4), 0 0 40px rgba(0, 245, 255, 0.1);
+    }
+
+    .kpi-icon {
+      width: 48px;
+      height: 48px;
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 24px;
+      margin-bottom: 16px;
+    }
+
+    .kpi-label {
+      font-size: 13px;
+      color: #94a3b8;
+      font-weight: 500;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      margin-bottom: 8px;
+    }
+
+    .kpi-value {
+      font-size: 32px;
+      font-weight: 800;
+      background: linear-gradient(135deg, #ffffff, #94a3b8);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      line-height: 1.2;
+    }
+
+    .kpi-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 6px 12px;
+      border-radius: 20px;
+      font-size: 12px;
+      font-weight: 600;
+      margin-top: 12px;
+    }
+
+    .badge-rising {
+      background: rgba(239, 68, 68, 0.15);
+      color: #ef4444;
+    }
+
+    .badge-falling {
+      background: rgba(16, 185, 129, 0.15);
+      color: #10b981;
+    }
+
+    .badge-neutral {
+      background: rgba(0, 245, 255, 0.15);
+      color: #00f5ff;
+    }
+
+    /* Section Headers */
+    .section-header {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 24px;
+    }
+
+    .section-icon {
+      width: 40px;
+      height: 40px;
+      background: linear-gradient(135deg, rgba(0, 245, 255, 0.2), rgba(168, 85, 247, 0.2));
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .section-title {
+      font-size: 24px;
+      font-weight: 700;
+      color: #ffffff;
+    }
+
+    /* Chart Containers */
+    .chart-container {
+      position: relative;
+      height: 320px;
+    }
+
+    /* Anomaly List */
+    .anomaly-list {
+      max-height: 200px;
+      overflow-y: auto;
+      padding-right: 8px;
+    }
+
+    .anomaly-item {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 12px 16px;
+      background: rgba(239, 68, 68, 0.08);
+      border: 1px solid rgba(239, 68, 68, 0.2);
+      border-radius: 12px;
+      margin-bottom: 8px;
+      transition: all 0.3s ease;
+    }
+
+    .anomaly-item:hover {
+      background: rgba(239, 68, 68, 0.15);
+      border-color: rgba(239, 68, 68, 0.4);
+    }
+
+    .anomaly-item.svm {
+      background: rgba(245, 158, 11, 0.08);
+      border-color: rgba(245, 158, 11, 0.2);
+    }
+
+    .anomaly-item.svm:hover {
+      background: rgba(245, 158, 11, 0.15);
+      border-color: rgba(245, 158, 11, 0.4);
+    }
+
+    .anomaly-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #ef4444;
+      box-shadow: 0 0 10px #ef4444;
+    }
+
+    .anomaly-item.svm .anomaly-dot {
+      background: #f59e0b;
+      box-shadow: 0 0 10px #f59e0b;
+    }
+
+    /* Fuel Progress */
+    .fuel-item {
+      margin-bottom: 20px;
+    }
+
+    .fuel-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+    }
+
+    .fuel-name {
+      font-weight: 600;
+      color: #e2e8f0;
+    }
+
+    .fuel-value {
+      font-weight: 700;
+      color: #00f5ff;
+    }
+
+    .fuel-bar {
+      height: 8px;
+      background: rgba(255, 255, 255, 0.1);
+      border-radius: 4px;
+      overflow: hidden;
+    }
+
+    .fuel-progress {
+      height: 100%;
+      border-radius: 4px;
+      transition: width 1s ease;
+    }
+
+    /* Table Styles */
+    .data-table {
+      width: 100%;
+      border-collapse: separate;
+      border-spacing: 0 8px;
+    }
+
+    .data-table thead th {
+      padding: 16px;
+      text-align: left;
+      font-size: 12px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      color: #94a3b8;
+      border-bottom: 1px solid rgba(0, 245, 255, 0.1);
+    }
+
+    .data-table tbody tr {
+      background: rgba(15, 23, 42, 0.5);
+      transition: all 0.3s ease;
+    }
+
+    .data-table tbody tr:hover {
+      background: rgba(0, 245, 255, 0.08);
+      box-shadow: 0 0 20px rgba(0, 245, 255, 0.1);
+    }
+
+    .data-table tbody td {
+      padding: 16px;
+      color: #e2e8f0;
+    }
+
+    .data-table tbody tr td:first-child {
+      border-radius: 12px 0 0 12px;
+    }
+
+    .data-table tbody tr td:last-child {
+      border-radius: 0 12px 12px 0;
+    }
+
+    /* Action Badges */
+    .action-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 14px;
+      border-radius: 20px;
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .badge-buy {
+      background: rgba(239, 68, 68, 0.2);
+      color: #ef4444;
+      border: 1px solid rgba(239, 68, 68, 0.3);
+      box-shadow: 0 0 15px rgba(239, 68, 68, 0.2);
+    }
+
+    .badge-sell {
+      background: rgba(16, 185, 129, 0.2);
+      color: #10b981;
+      border: 1px solid rgba(16, 185, 129, 0.3);
+      box-shadow: 0 0 15px rgba(16, 185, 129, 0.2);
+    }
+
+    .badge-hold {
+      background: rgba(148, 163, 184, 0.2);
+      color: #94a3b8;
+      border: 1px solid rgba(148, 163, 184, 0.3);
+    }
+
+    /* Schedule Cards */
+    .schedule-card {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      padding: 20px;
+      background: rgba(15, 23, 42, 0.6);
+      border: 1px solid rgba(0, 245, 255, 0.1);
+      border-radius: 16px;
+      margin-bottom: 12px;
+      transition: all 0.3s ease;
+    }
+
+    .schedule-card:hover {
+      border-color: rgba(0, 245, 255, 0.3);
+      transform: translateX(8px);
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+    }
+
+    .schedule-icon {
+      width: 48px;
+      height: 48px;
+      background: linear-gradient(135deg, rgba(0, 245, 255, 0.2), rgba(168, 85, 247, 0.2));
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 20px;
+    }
+
+    .schedule-info {
+      flex: 1;
+    }
+
+    .schedule-title {
+      font-weight: 600;
+      color: #ffffff;
+      margin-bottom: 4px;
+    }
+
+    .schedule-date {
+      font-size: 14px;
+      color: #94a3b8;
+    }
+
+    .schedule-energy {
+      text-align: right;
+    }
+
+    .energy-value {
+      font-size: 20px;
+      font-weight: 700;
+      color: #00f5ff;
+    }
+
+    .energy-unit {
+      font-size: 12px;
+      color: #94a3b8;
+    }
+
+    /* Download Button */
+    .btn-download {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 12px 24px;
+      background: linear-gradient(135deg, #00f5ff, #a855f7);
+      border-radius: 12px;
+      color: #0a0e1a;
+      font-weight: 600;
+      text-decoration: none;
+      transition: all 0.3s ease;
+    }
+
+    .btn-download:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 10px 30px rgba(0, 245, 255, 0.3);
+    }
+
+    /* Animations */
+    .fade-up {
+      opacity: 0;
+      transform: translateY(20px);
+      animation: fadeUp 0.6s ease forwards;
+    }
+
+    @keyframes fadeUp {
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .delay-1 {
+      animation-delay: 0.1s;
+    }
+
+    .delay-2 {
+      animation-delay: 0.2s;
+    }
+
+    .delay-3 {
+      animation-delay: 0.3s;
+    }
+
+    .delay-4 {
+      animation-delay: 0.4s;
+    }
+
+    .delay-5 {
+      animation-delay: 0.5s;
+    }
+
+    /* Counter Animation */
+    .counter {
+      display: inline-block;
+    }
+
+    /* Glow Effect */
+    .glow-cyan {
+      box-shadow: 0 0 40px rgba(0, 245, 255, 0.15);
+    }
+
+    .glow-purple {
+      box-shadow: 0 0 40px rgba(168, 85, 247, 0.15);
+    }
+  </style>
+</head>
+
+<body>
+  <!-- Sidebar -->
+  <aside class="sidebar">
+    <div class="logo">
+      <div class="logo-icon">⚡</div>
+      <span class="logo-text">AI Energy</span>
+    </div>
+
+    <nav class="nav-links">
+      <a href="#dashboard" class="nav-link active" data-section="dashboard">
+        <svg class="nav-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+            d="M4 5a1 1 0 011-1h14a1 1 0 011 1v2a1 1 0 01-1 1H5a1 1 0 01-1-1V5zM4 13a1 1 0 011-1h6a1 1 0 011 1v6a1 1 0 01-1 1H5a1 1 0 01-1-1v-6zM16 13a1 1 0 011-1h2a1 1 0 011 1v6a1 1 0 01-1 1h-2a1 1 0 01-1-1v-6z" />
+        </svg>
+        Dashboard
+      </a>
+      <a href="#forecast" class="nav-link" data-section="forecast">
+        <svg class="nav-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+            d="M7 12l3-3 3 3 4-4M8 21l4-4 4 4M3 4h18M4 4h16v12a1 1 0 01-1 1H5a1 1 0 01-1-1V4z" />
+        </svg>
+        Forecast
+      </a>
+      <a href="#fuel" class="nav-link" data-section="fuel">
+        <svg class="nav-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+            d="M17.657 18.657A8 8 0 016.343 7.343S7 9 9 10c0-2 .5-5 2.986-7C14 5 16.09 5.777 17.656 7.343A7.975 7.975 0 0120 13a7.975 7.975 0 01-2.343 5.657z" />
+        </svg>
+        Fuel
+      </a>
+      <a href="#trading" class="nav-link" data-section="trading">
+        <svg class="nav-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6" />
+        </svg>
+        Trading
+      </a>
+      <a href="#optimization" class="nav-link" data-section="optimization">
+        <svg class="nav-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+            d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z" />
+        </svg>
+        Optimization
+      </a>
+      <!-- AI Advisor in Sidebar -->
+      <a href="#ai-advisor" class="nav-link" id="sidebar-ai-chat-btn" data-section="ai-advisor">
+        <svg class="nav-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+            d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z" />
+        </svg>
+        AI Advisor
+        <span class="ml-auto w-2 h-2 bg-green-400 rounded-full animate-pulse"></span>
+      </a>
+    </nav>
+
+    <div class="sidebar-footer">
+      <a href="/" class="btn-upload">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+            d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
+        </svg>
+        Upload New Data
+      </a>
+    </div>
+  </aside>
+
+  <!-- Main Content -->
+  <main class="main-content">
+
+    <!-- Dashboard Section -->
+    <section id="dashboard" class="mb-12 fade-up">
+      <div class="section-header">
+        <div class="section-icon">📊</div>
+        <h1 class="section-title">Dashboard Overview</h1>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+        <!-- KPI 1 -->
+        <div class="kpi-card fade-up delay-1" style="--accent-color: #00f5ff;">
+          <div class="kpi-icon" style="background: rgba(0, 245, 255, 0.15);">
+            <span class="text-2xl">📈</span>
+          </div>
+          <div class="kpi-label">Tomorrow's Emission</div>
+          <div class="kpi-value">
+            <span class="counter" data-target="{{ avg_forecast }}">{{ avg_forecast|round(2) }}</span> kg
+          </div>
+          <span class="kpi-badge {% if trend_direction == 'Rising' %}badge-rising{% else %}badge-falling{% endif %}">
+            {% if trend_direction == 'Rising' %}↗{% else %}↘{% endif %} {{ trend_direction }}
+          </span>
+        </div>
+
+        <!-- KPI 2 -->
+        <div class="kpi-card fade-up delay-2" style="--accent-color: #a855f7;">
+          <div class="kpi-icon" style="background: rgba(168, 85, 247, 0.15);">
+            <span class="text-2xl">🔍</span>
+          </div>
+          <div class="kpi-label">Total Anomalies</div>
+          <div class="kpi-value">{{ iso_anomalies|length + svm_anomalies|length }}</div>
+          <span class="kpi-badge badge-neutral">Peak: {{ max_day }}</span>
+        </div>
+
+        <!-- KPI 3 -->
+        <div class="kpi-card fade-up delay-3" style="--accent-color: #10b981;">
+          <div class="kpi-icon" style="background: rgba(16, 185, 129, 0.15);">
+            <span class="text-2xl">🌍</span>
+          </div>
+          <div class="kpi-label">Yearly Emission</div>
+          <div class="kpi-value">{{ credit.total_predicted_emission_kg|round(0) }} kg</div>
+          <span class="kpi-badge badge-neutral">{{ credit.credits }} Credits</span>
+        </div>
+
+        <!-- KPI 4 -->
+        <div class="kpi-card fade-up delay-4" style="--accent-color: #f59e0b;">
+          <div class="kpi-icon" style="background: rgba(245, 158, 11, 0.15);">
+            <span class="text-2xl">💰</span>
+          </div>
+          <div class="kpi-label">Compliance Cost</div>
+          <div class="kpi-value">₹{{ credit.money_inr|round(0) }}</div>
+          <span class="kpi-badge badge-neutral">Volatility: {{ volatility_score|round(2) }}</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Forecast Section -->
+    <section id="forecast" class="mb-12 fade-up delay-2">
+      <div class="section-header">
+        <div class="section-icon">📉</div>
+        <h2 class="section-title">Forecast Analysis</h2>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
+        <!-- 30-Day Forecast Chart -->
+        <div class="glass-card">
+          <h3 class="text-lg font-semibold mb-4 text-white">30-Day Emission Forecast</h3>
+          <div class="chart-container">
+            <canvas id="forecastChart"></canvas>
+          </div>
+        </div>
+
+        <!-- Predicted vs Baseline -->
+        <div class="glass-card">
+          <h3 class="text-lg font-semibold mb-4 text-white">Predicted vs Baseline Trend</h3>
+          <div class="chart-container">
+            <canvas id="compChart"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <!-- Anomalies -->
+      <div class="glass-card">
+        <h3 class="text-lg font-semibold mb-4 text-white">🚨 Detected Anomalies</h3>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div>
+            <h4 class="text-sm font-medium text-gray-400 mb-3">Isolation Forest</h4>
+            <div class="anomaly-list">
+              {% for d in iso_anomalies %}
+              <div class="anomaly-item" data-date="{{ d }}" title="Click for AI analysis">
+                <div class="anomaly-dot"></div>
+                <span class="text-red-400">{{ d }}</span>
+                <span class="ml-auto text-xs text-gray-500">🔍</span>
+              </div>
+              {% endfor %}
+              {% if iso_anomalies|length == 0 %}
+              <p class="text-gray-500 text-sm">No anomalies detected</p>
+              {% endif %}
+            </div>
+          </div>
+          <div>
+            <h4 class="text-sm font-medium text-gray-400 mb-3">One-Class SVM</h4>
+            <div class="anomaly-list">
+              {% for d in svm_anomalies %}
+              <div class="anomaly-item svm" data-date="{{ d }}" title="Click for AI analysis">
+                <div class="anomaly-dot"></div>
+                <span class="text-amber-400">{{ d }}</span>
+                <span class="ml-auto text-xs text-gray-500">🔍</span>
+              </div>
+              {% endfor %}
+              {% if svm_anomalies|length == 0 %}
+              <p class="text-gray-500 text-sm">No anomalies detected</p>
+              {% endif %}
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Fuel Section -->
+    <section id="fuel" class="mb-12 fade-up delay-3">
+      <div class="section-header">
+        <div class="section-icon">🔥</div>
+        <h2 class="section-title">Fuel-wise Emission Breakdown</h2>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <!-- Pie Chart -->
+        <div class="glass-card">
+          <div class="chart-container" style="height: 300px;">
+            <canvas id="fuelPie"></canvas>
+          </div>
+        </div>
+
+        <!-- Fuel Stats -->
+        <div class="glass-card">
+          <h3 class="text-lg font-semibold mb-6 text-white">Emission by Fuel Type</h3>
+          {% set total = fuel_breakdown.values()|sum %}
+          {% set colors = {'Diesel': '#00f5ff', 'LPG': '#a855f7', 'DG1': '#ef4444', 'DG2': '#10b981', 'Other':
+          '#6366f1'} %}
+
+          {% for fuel, amount in fuel_breakdown.items() %}
+          <div class="fuel-item">
+            <div class="fuel-header">
+              <span class="fuel-name">{{ fuel }}</span>
+              <span class="fuel-value">{{ amount|round(2) }} kg</span>
+            </div>
+            <div class="fuel-bar">
+              <div class="fuel-progress"
+                style="width: {% if total > 0 %}{{ (amount / total * 100)|round(1) }}%{% else %}0%{% endif %}; background: {{ colors.get(fuel, '#6366f1') }};">
+              </div>
+            </div>
+          </div>
+          {% endfor %}
+        </div>
+      </div>
+    </section>
+
+    <!-- What-If Scenario Simulator -->
+    <section id="simulator" class="mb-12 fade-up delay-3">
+      <div class="section-header">
+        <div class="section-icon">🧪</div>
+        <h2 class="section-title">What-If Scenario Simulator</h2>
+      </div>
+
+      <div class="glass-card">
+        <p class="text-gray-400 text-sm mb-6">Adjust fuel consumption levels to simulate emission impact. Use sliders to
+          increase (+) or decrease (-) each fuel type.</p>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-6">
+          <!-- Diesel Slider -->
+          <div class="p-4 rounded-lg bg-gray-800/30 border border-gray-700">
+            <div class="flex justify-between items-center mb-2">
+              <label class="text-sm font-medium text-white">⛽ Diesel</label>
+              <span id="diesel-slider-value" class="text-gray-400">0%</span>
+            </div>
+            <input type="range" id="diesel-slider"
+              class="fuel-slider w-full h-2 rounded-lg appearance-none cursor-pointer" min="-50" max="50" value="0"
+              style="background: linear-gradient(to right, #10b981 0%, #10b981 50%, #ef4444 100%);">
+          </div>
+
+          <!-- LPG Slider -->
+          <div class="p-4 rounded-lg bg-gray-800/30 border border-gray-700">
+            <div class="flex justify-between items-center mb-2">
+              <label class="text-sm font-medium text-white">🟢 LPG</label>
+              <span id="lpg-slider-value" class="text-gray-400">0%</span>
+            </div>
+            <input type="range" id="lpg-slider" class="fuel-slider w-full h-2 rounded-lg appearance-none cursor-pointer"
+              min="-50" max="50" value="0"
+              style="background: linear-gradient(to right, #10b981 0%, #10b981 50%, #ef4444 100%);">
+          </div>
+
+          <!-- DG1 Slider -->
+          <div class="p-4 rounded-lg bg-gray-800/30 border border-gray-700">
+            <div class="flex justify-between items-center mb-2">
+              <label class="text-sm font-medium text-white">⚡ DG1</label>
+              <span id="dg1-slider-value" class="text-gray-400">0%</span>
+            </div>
+            <input type="range" id="dg1-slider" class="fuel-slider w-full h-2 rounded-lg appearance-none cursor-pointer"
+              min="-50" max="50" value="0"
+              style="background: linear-gradient(to right, #10b981 0%, #10b981 50%, #ef4444 100%);">
+          </div>
+
+          <!-- DG2 Slider -->
+          <div class="p-4 rounded-lg bg-gray-800/30 border border-gray-700">
+            <div class="flex justify-between items-center mb-2">
+              <label class="text-sm font-medium text-white">⚡ DG2</label>
+              <span id="dg2-slider-value" class="text-gray-400">0%</span>
+            </div>
+            <input type="range" id="dg2-slider" class="fuel-slider w-full h-2 rounded-lg appearance-none cursor-pointer"
+              min="-50" max="50" value="0"
+              style="background: linear-gradient(to right, #10b981 0%, #10b981 50%, #ef4444 100%);">
+          </div>
+        </div>
+
+        <button id="simulate-btn"
+          class="w-full py-3 rounded-lg bg-gradient-to-r from-cyan-electric to-purple-neon text-black font-bold hover:opacity-90 transition mb-6">
+          ⚡ Run Simulation
+        </button>
+
+        <div id="simulation-result" class="text-center">
+          <p class="text-gray-500 text-sm">Adjust the sliders and click "Run Simulation" to see the impact on emissions.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Trading Section -->
+    <section id="trading" class="mb-12 fade-up delay-4">
+      <div class="section-header">
+        <div class="section-icon">💹</div>
+        <h2 class="section-title">Carbon Trading Recommendations</h2>
+      </div>
+
+      <div class="glass-card overflow-x-auto">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Date</th>
+              <th>Predicted (kg)</th>
+              <th>Baseline (kg)</th>
+              <th>Δ Credits</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for r in recommendations %}
+            <tr>
+              <td class="font-medium">{{ r.date }}</td>
+              <td>{{ r.predicted_kg|round(2) }}</td>
+              <td>{{ r.baseline_kg|round(2) }}</td>
+              <td
+                class="{% if r.delta_credits > 0 %}text-red-400{% elif r.delta_credits < 0 %}text-green-400{% else %}text-gray-400{% endif %}">
+                {{ r.delta_credits }}
+              </td>
+              <td>
+                {% if r.action == 'BUY' %}
+                <span class="action-badge badge-buy">↗ BUY</span>
+                {% elif r.action == 'SELL' %}
+                <span class="action-badge badge-sell">↘ SELL</span>
+                {% else %}
+                <span class="action-badge badge-hold">→ HOLD</span>
+                {% endif %}
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Optimization Section -->
+    <section id="optimization" class="mb-12 fade-up delay-5">
+      <div class="section-header">
+        <div class="section-icon">⚡</div>
+        <h2 class="section-title">Load Optimization Schedule</h2>
+      </div>
+
+      <div class="glass-card">
+        {% for s in schedule %}
+        <div class="schedule-card">
+          <div class="schedule-icon">🔋</div>
+          <div class="schedule-info">
+            <div class="schedule-title">{{ s.task_id|upper }}</div>
+            <div class="schedule-date">📅 {{ s.scheduled_date }}</div>
+          </div>
+          <div class="schedule-energy">
+            <div class="energy-value">{{ s.energy_kwh }}</div>
+            <div class="energy-unit">kWh</div>
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+    </section>
+
+    <!-- Actions -->
+    <section class="mb-12 fade-up">
+      <div class="glass-card flex flex-col md:flex-row items-center justify-between gap-4">
+        <div>
+          <h3 class="text-lg font-semibold text-white">Export Your Report</h3>
+          <p class="text-gray-400 text-sm">Download a comprehensive PDF with all analytics</p>
+        </div>
+        <a href="/download_pdf" class="btn-download">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+              d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+          </svg>
+          Download PDF Report
+        </a>
+      </div>
+    </section>
+
+  </main>
+
+  <script>
+    // Sidebar Scroll Highlight
+    const navLinks = document.querySelectorAll('.nav-link');
+    const sections = document.querySelectorAll('section[id]');
+
+    function updateActiveNav() {
+      let scrollPos = window.scrollY + 200;
+
+      sections.forEach(section => {
+        const sectionTop = section.offsetTop;
+        const sectionHeight = section.offsetHeight;
+        const sectionId = section.getAttribute('id');
+
+        if (scrollPos >= sectionTop && scrollPos < sectionTop + sectionHeight) {
+          navLinks.forEach(link => {
+            link.classList.remove('active');
+            if (link.getAttribute('href') === '#' + sectionId) {
+              link.classList.add('active');
+            }
+          });
+        }
+      });
+    }
+
+    window.addEventListener('scroll', updateActiveNav);
+
+    // Chart.js Configuration
+    Chart.defaults.color = '#94a3b8';
+    Chart.defaults.borderColor = 'rgba(0, 245, 255, 0.1)';
+    Chart.defaults.font.family = 'Inter';
+
+    // Forecast Data
+    const forecast = {{ forecast_df| tojson }};
+    const labels = forecast.map(r => r.Date);
+    const predicted = forecast.map(r => parseFloat(r.Predicted_CO2_EQ_kg));
+
+    const baseline = predicted.map((v, i, a) => {
+      let start = Math.max(0, i - 6);
+      let sub = a.slice(start, i + 1);
+      return sub.reduce((x, y) => x + y, 0) / sub.length;
+    });
+
+    // 30-Day Forecast Chart
+    const forecastCtx = document.getElementById('forecastChart').getContext('2d');
+    const forecastGradient = forecastCtx.createLinearGradient(0, 0, 0, 300);
+    forecastGradient.addColorStop(0, 'rgba(0, 245, 255, 0.3)');
+    forecastGradient.addColorStop(1, 'rgba(0, 245, 255, 0)');
+
+    new Chart(forecastCtx, {
+      type: 'line',
+      data: {
+        labels: labels,
+        datasets: [{
+          label: 'Predicted CO2 (kg)',
+          data: predicted,
+          borderColor: '#00f5ff',
+          backgroundColor: forecastGradient,
+          borderWidth: 2,
+          fill: true,
+          tension: 0.4,
+          pointBackgroundColor: '#00f5ff',
+          pointBorderColor: '#0a0e1a',
+          pointBorderWidth: 2,
+          pointRadius: 4,
+          pointHoverRadius: 6,
+          pointHoverBackgroundColor: '#00f5ff',
+          pointHoverBorderColor: '#ffffff'
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+          legend: {
+            display: true,
+            position: 'top',
+            labels: {
+              usePointStyle: true,
+              padding: 20
+            }
+          },
+          tooltip: {
+            backgroundColor: 'rgba(15, 23, 42, 0.95)',
+            borderColor: 'rgba(0, 245, 255, 0.3)',
+            borderWidth: 1,
+            titleColor: '#00f5ff',
+            bodyColor: '#ffffff',
+            padding: 12,
+            cornerRadius: 8
+          }
+        },
+        scales: {
+          x: {
+            grid: {
+              display: false
+            },
+            ticks: {
+              maxTicksLimit: 8
+            }
+          },
+          y: {
+            grid: {
+              color: 'rgba(0, 245, 255, 0.05)'
+            }
+          }
+        }
+      }
+    });
+
+    // Comparison Chart
+    const compCtx = document.getElementById('compChart').getContext('2d');
+
+    new Chart(compCtx, {
+      type: 'line',
+      data: {
+        labels: labels,
+        datasets: [
+          {
+            label: 'Predicted',
+            data: predicted,
+            borderColor: '#00f5ff',
+            borderWidth: 2,
+            tension: 0.4,
+            pointRadius: 3,
+            pointBackgroundColor: '#00f5ff'
+          },
+          {
+            label: 'Baseline (7-day MA)',
+            data: baseline,
+            borderColor: '#a855f7',
+            borderWidth: 2,
+            borderDash: [5, 5],
+            tension: 0.4,
+            pointRadius: 0
+          }
+        ]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+          legend: {
+            display: true,
+            position: 'top',
+            labels: {
+              usePointStyle: true,
+              padding: 20
+            }
+          },
+          tooltip: {
+            backgroundColor: 'rgba(15, 23, 42, 0.95)',
+            borderColor: 'rgba(0, 245, 255, 0.3)',
+            borderWidth: 1,
+            titleColor: '#00f5ff',
+            bodyColor: '#ffffff',
+            padding: 12,
+            cornerRadius: 8
+          }
+        },
+        scales: {
+          x: {
+            grid: { display: false },
+            ticks: { maxTicksLimit: 8 }
+          },
+          y: {
+            grid: { color: 'rgba(0, 245, 255, 0.05)' }
+          }
+        }
+      }
+    });
+
+    // Fuel Pie Chart
+    const fuelData = {{ fuel_breakdown| tojson }};
+    const fuelCtx = document.getElementById('fuelPie').getContext('2d');
+
+    new Chart(fuelCtx, {
+      type: 'doughnut',
+      data: {
+        labels: Object.keys(fuelData),
+        datasets: [{
+          data: Object.values(fuelData),
+          backgroundColor: [
+            '#00f5ff',
+            '#a855f7',
+            '#ef4444',
+            '#10b981',
+            '#6366f1'
+          ],
+          borderColor: '#0a0e1a',
+          borderWidth: 3,
+          hoverBorderColor: '#ffffff',
+          hoverBorderWidth: 2
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        cutout: '60%',
+        plugins: {
+          legend: {
+            display: true,
+            position: 'right',
+            labels: {
+              usePointStyle: true,
+              padding: 16,
+              font: {
+                size: 12
+              }
+            }
+          },
+          tooltip: {
+            backgroundColor: 'rgba(15, 23, 42, 0.95)',
+            borderColor: 'rgba(0, 245, 255, 0.3)',
+            borderWidth: 1,
+            titleColor: '#00f5ff',
+            bodyColor: '#ffffff',
+            padding: 12,
+            cornerRadius: 8,
+            callbacks: {
+              label: function (context) {
+                return context.label + ': ' + context.parsed.toFixed(2) + ' kg';
+              }
+            }
+          }
+        }
+      }
+    });
+
+    // Smooth scroll for nav links
+    navLinks.forEach(link => {
+      link.addEventListener('click', function (e) {
+        e.preventDefault();
+        const targetId = this.getAttribute('href');
+        const targetSection = document.querySelector(targetId);
+        targetSection.scrollIntoView({ behavior: 'smooth' });
+      });
+    });
+
+    // ===========================
+    // AI ENERGY ADVISOR CHATBOT
+    // ===========================
+
+    window.aiContext = null;
+
+    // Fetch context on page load
+    async function fetchContext() {
+      try {
+        const res = await fetch('/api/context');
+        if (res.ok) {
+          window.aiContext = await res.json();
+          console.log('AI Context loaded:', window.aiContext);
+        }
+      } catch (e) {
+        console.error('Failed to fetch context:', e);
+      }
+    }
+    fetchContext();
+
+    // Note: AI Chat Modal handlers are initialized in a separate script block 
+    // at the end of the page, after the modal HTML is loaded.
+    // See bottom of file for chat functionality.
+
+    // ===========================
+    // WHAT-IF SCENARIO SIMULATOR
+    // ===========================
+
+    const simulateBtn = document.getElementById('simulate-btn');
+    const simulationResult = document.getElementById('simulation-result');
+
+    simulateBtn.addEventListener('click', async () => {
+      const diesel = parseFloat(document.getElementById('diesel-slider').value) || 0;
+      const lpg = parseFloat(document.getElementById('lpg-slider').value) || 0;
+      const dg1 = parseFloat(document.getElementById('dg1-slider').value) || 0;
+      const dg2 = parseFloat(document.getElementById('dg2-slider').value) || 0;
+
+      simulateBtn.disabled = true;
+      simulateBtn.innerHTML = '<span class="animate-spin">⚡</span> Simulating...';
+
+      try {
+        const res = await fetch('/api/simulate', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ diesel, lpg, dg1, dg2 })
+        });
+
+        if (res.ok) {
+          const data = await res.json();
+          displaySimulationResult(data);
+        } else {
+          simulationResult.innerHTML = '<p class="text-red-400">Failed to run simulation</p>';
+        }
+      } catch (e) {
+        simulationResult.innerHTML = '<p class="text-red-400">Connection error</p>';
+      }
+
+      simulateBtn.disabled = false;
+      simulateBtn.innerHTML = '⚡ Run Simulation';
+    });
+
+    function displaySimulationResult(data) {
+      const delta = data.delta;
+      const isIncrease = delta.emission > 0;
+      const colorClass = isIncrease ? 'text-red-400' : 'text-green-400';
+      const arrow = isIncrease ? '↑' : '↓';
+
+      simulationResult.innerHTML = `
+        <div class="grid grid-cols-2 gap-4 mb-4">
+          <div class="text-center p-3 rounded-lg bg-gray-800/50">
+            <div class="text-xs text-gray-400 mb-1">Baseline</div>
+            <div class="text-lg font-bold">${data.baseline.total_emission.toLocaleString()} kg</div>
+            <div class="text-xs text-gray-500">₹${data.baseline.cost.toLocaleString()}</div>
+          </div>
+          <div class="text-center p-3 rounded-lg bg-gray-800/50">
+            <div class="text-xs text-gray-400 mb-1">Simulated</div>
+            <div class="text-lg font-bold ${colorClass}">${data.simulated.total_emission.toLocaleString()} kg</div>
+            <div class="text-xs ${colorClass}">₹${data.simulated.cost.toLocaleString()}</div>
+          </div>
+        </div>
+        <div class="text-center p-3 rounded-lg ${isIncrease ? 'bg-red-500/10 border border-red-500/30' : 'bg-green-500/10 border border-green-500/30'}">
+          <span class="${colorClass} text-lg font-bold">${arrow} ${Math.abs(delta.emission).toLocaleString()} kg (${Math.abs(delta.emission_pct).toFixed(1)}%)</span>
+          <p class="text-sm mt-2 text-gray-300">${data.recommendation}</p>
+        </div>
+      `;
+    }
+
+    // Update slider value displays
+    document.querySelectorAll('.fuel-slider').forEach(slider => {
+      slider.addEventListener('input', (e) => {
+        const valueDisplay = document.getElementById(e.target.id + '-value');
+        const val = e.target.value;
+        valueDisplay.textContent = (val >= 0 ? '+' : '') + val + '%';
+        valueDisplay.className = val > 0 ? 'text-red-400 font-bold' : val < 0 ? 'text-green-400 font-bold' : 'text-gray-400';
+      });
+    });
+
+    // ===========================
+    // ANOMALY EXPLANATION
+    // ===========================
+
+    document.querySelectorAll('.anomaly-item').forEach(item => {
+      item.addEventListener('click', async () => {
+        const date = item.dataset.date;
+        if (!date) return;
+
+        const modal = document.getElementById('anomaly-modal');
+        const content = document.getElementById('anomaly-modal-content');
+
+        modal.classList.remove('hidden');
+        content.innerHTML = '<div class="text-center py-8"><span class="text-cyan-electric animate-pulse">Analyzing...</span></div>';
+
+        try {
+          const res = await fetch('/api/explain_anomaly', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ date })
+          });
+
+          if (res.ok) {
+            const data = await res.json();
+            content.innerHTML = `
+              <div class="space-y-4">
+                <div class="flex items-center gap-3">
+                  <span class="text-3xl">🚨</span>
+                  <div>
+                    <h4 class="text-lg font-bold text-white">${data.date}</h4>
+                    <span class="text-xs px-2 py-1 rounded ${data.severity === 'HIGH' ? 'bg-red-500/20 text-red-400' : data.severity === 'MEDIUM' ? 'bg-yellow-500/20 text-yellow-400' : 'bg-green-500/20 text-green-400'}">${data.severity} Severity</span>
+                  </div>
+                </div>
+                
+                <div class="grid grid-cols-2 gap-3">
+                  <div class="p-3 rounded-lg bg-gray-800/50">
+                    <div class="text-xs text-gray-400">Actual</div>
+                    <div class="text-lg font-bold text-red-400">${data.actual_emission.toLocaleString()} kg</div>
+                  </div>
+                  <div class="p-3 rounded-lg bg-gray-800/50">
+                    <div class="text-xs text-gray-400">Expected</div>
+                    <div class="text-lg font-bold text-green-400">${data.expected_emission.toLocaleString()} kg</div>
+                  </div>
+                </div>
+                
+                <div class="p-3 rounded-lg bg-purple-500/10 border border-purple-500/20">
+                  <div class="text-xs text-purple-400 mb-1">🔍 Root Cause</div>
+                  <div class="text-sm text-gray-200">${data.root_cause}</div>
+                </div>
+                
+                <div class="p-3 rounded-lg bg-cyan-500/10 border border-cyan-500/20">
+                  <div class="text-xs text-cyan-400 mb-1">💡 Recommendation</div>
+                  <div class="text-sm text-gray-200">${data.recommendation}</div>
+                </div>
+              </div>
+            `;
+          } else {
+            content.innerHTML = '<p class="text-red-400">Failed to analyze anomaly</p>';
+          }
+        } catch (e) {
+          content.innerHTML = '<p class="text-red-400">Connection error</p>';
+        }
+      });
+    });
+
+    document.getElementById('close-anomaly-modal').addEventListener('click', () => {
+      document.getElementById('anomaly-modal').classList.add('hidden');
+    });
+
+  </script>
+
+  <!-- AI ADVISOR FLOATING BUTTON - Hidden when sidebar is available -->
+  <button id="ai-chat-btn"
+    class="fixed bottom-6 left-6 w-16 h-16 rounded-full bg-gradient-to-br from-cyan-electric to-purple-neon flex items-center justify-center shadow-lg hover:scale-110 transition-transform z-50 lg:hidden"
+    style="box-shadow: 0 0 30px rgba(0, 245, 255, 0.4);" aria-label="Open AI Advisor Chat">
+    <span class="text-2xl">🤖</span>
+    <span class="absolute -top-1 -right-1 w-4 h-4 bg-green-400 rounded-full animate-pulse"></span>
+  </button>
+
+  <!-- AI CHAT MODAL - Now positioned on left side, larger size -->
+  <div id="ai-chat-modal" class="fixed bottom-4 left-4 lg:left-[270px] w-[95vw] max-w-[480px] hidden z-50"
+    style="font-family: 'Inter', sans-serif;">
+    <div class="rounded-2xl overflow-hidden"
+      style="background: rgba(15, 23, 42, 0.95); backdrop-filter: blur(20px); border: 1px solid rgba(0, 245, 255, 0.3); box-shadow: 0 25px 60px rgba(0, 0, 0, 0.5), 0 0 40px rgba(0, 245, 255, 0.15);">
+      <!-- Header -->
+      <div class="flex items-center justify-between p-4 border-b border-cyan-500/20">
+        <div class="flex items-center gap-3">
+          <div
+            class="w-10 h-10 rounded-full bg-gradient-to-br from-cyan-electric to-purple-neon flex items-center justify-center">
+            <span class="text-lg">🤖</span>
+          </div>
+          <div>
+            <h3 class="font-semibold text-white text-sm">AI Energy Advisor</h3>
+            <span class="text-xs text-green-400">● Online</span>
+          </div>
+        </div>
+        <button id="close-chat" class="text-gray-400 hover:text-white transition">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <!-- Messages - Increased height -->
+      <div id="chat-messages" class="h-96 overflow-y-auto p-4 space-y-4"
+        style="scrollbar-width: thin; min-height: 350px;">
+        <div class="chat-message ai">
+          👋 Hello! I'm your AI Energy Advisor. I can help you with:<br><br>
+          • 📊 <strong>Summary</strong> - Energy status overview<br>
+          • 📈 <strong>Forecast</strong> - Emission predictions<br>
+          • 🔥 <strong>Fuel</strong> - Consumption analysis<br>
+          • 🚨 <strong>Anomalies</strong> - Spike investigation<br>
+          • 💹 <strong>Trading</strong> - Carbon credit strategy<br>
+          • ⚡ <strong>Optimize</strong> - Efficiency tips<br><br>
+          What would you like to know?
+        </div>
+      </div>
+
+      <!-- Quick Actions -->
+      <div class="px-4 pb-2 flex flex-wrap gap-2">
+        <button
+          class="quick-action text-xs px-3 py-1 rounded-full bg-cyan-500/20 text-cyan-400 hover:bg-cyan-500/30 transition"
+          data-query="Give me a summary">📊 Summary</button>
+        <button
+          class="quick-action text-xs px-3 py-1 rounded-full bg-purple-500/20 text-purple-400 hover:bg-purple-500/30 transition"
+          data-query="Show forecast">📈 Forecast</button>
+        <button
+          class="quick-action text-xs px-3 py-1 rounded-full bg-orange-500/20 text-orange-400 hover:bg-orange-500/30 transition"
+          data-query="Analyze fuel consumption">🔥 Fuel</button>
+        <button
+          class="quick-action text-xs px-3 py-1 rounded-full bg-red-500/20 text-red-400 hover:bg-red-500/30 transition"
+          data-query="Analyze anomalies">🚨 Anomalies</button>
+        <button
+          class="quick-action text-xs px-3 py-1 rounded-full bg-emerald-500/20 text-emerald-400 hover:bg-emerald-500/30 transition"
+          data-query="Carbon trading strategy">💹 Trading</button>
+        <button
+          class="quick-action text-xs px-3 py-1 rounded-full bg-green-500/20 text-green-400 hover:bg-green-500/30 transition"
+          data-query="How to optimize">⚡ Optimize</button>
+      </div>
+
+      <!-- Input -->
+      <form id="chat-form" class="p-4 border-t border-cyan-500/20">
+        <div class="flex gap-2">
+          <input type="text" id="chat-input" placeholder="Ask about your energy data..."
+            class="flex-1 px-4 py-2 rounded-lg bg-gray-800/50 border border-gray-600 text-white text-sm focus:outline-none focus:border-cyan-500 transition">
+          <button type="submit"
+            class="px-4 py-2 rounded-lg bg-gradient-to-r from-cyan-electric to-purple-neon text-black font-semibold text-sm hover:opacity-90 transition">
+            Send
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ANOMALY EXPLANATION MODAL -->
+  <div id="anomaly-modal"
+    class="fixed inset-0 bg-black/60 backdrop-blur-sm hidden z-50 flex items-center justify-center p-4">
+    <div class="w-full max-w-md rounded-2xl p-6"
+      style="background: rgba(15, 23, 42, 0.95); border: 1px solid rgba(0, 245, 255, 0.2);">
+      <div class="flex items-center justify-between mb-4">
+        <h3 class="text-lg font-bold text-white">Anomaly Analysis</h3>
+        <button id="close-anomaly-modal" class="text-gray-400 hover:text-white">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+      <div id="anomaly-modal-content"></div>
+    </div>
+  </div>
+
+  <style>
+    /* Chat Message Styles */
+    .chat-message {
+      padding: 12px 16px;
+      border-radius: 16px;
+      font-size: 14px;
+      line-height: 1.5;
+      max-width: 90%;
+    }
+
+    .chat-message.user {
+      background: linear-gradient(135deg, #00f5ff, #0ea5e9);
+      color: #0a0e1a;
+      margin-left: auto;
+      border-bottom-right-radius: 4px;
+    }
+
+    .chat-message.ai {
+      background: rgba(30, 41, 59, 0.8);
+      color: #e2e8f0;
+      border-bottom-left-radius: 4px;
+    }
+
+    .chat-message.typing {
+      display: flex;
+      gap: 4px;
+      padding: 16px 20px;
+    }
+
+    .chat-message.typing .dot {
+      width: 8px;
+      height: 8px;
+      background: #00f5ff;
+      border-radius: 50%;
+      animation: typing 1s infinite;
+    }
+
+    .chat-message.typing .dot:nth-child(2) {
+      animation-delay: 0.2s;
+    }
+
+    .chat-message.typing .dot:nth-child(3) {
+      animation-delay: 0.4s;
+    }
+
+    @keyframes typing {
+
+      0%,
+      100% {
+        opacity: 0.3;
+        transform: scale(0.8);
+      }
+
+      50% {
+        opacity: 1;
+        transform: scale(1);
+      }
+    }
+
+    /* Make anomaly items clickable */
+    .anomaly-item {
+      cursor: pointer;
+    }
+  </style>
+
+  <!-- Chat functionality script - must be AFTER modal HTML -->
+  <script>
+    (function () {
+      // AI Chat Modal Handlers
+      const chatBtn = document.getElementById('ai-chat-btn');
+      const sidebarChatBtn = document.getElementById('sidebar-ai-chat-btn');
+      const chatModal = document.getElementById('ai-chat-modal');
+      const closeChatBtn = document.getElementById('close-chat');
+      const chatForm = document.getElementById('chat-form');
+      const chatInput = document.getElementById('chat-input');
+      const chatMessages = document.getElementById('chat-messages');
+
+      console.log('Chat Init - Elements found:', {
+        chatBtn: !!chatBtn,
+        sidebarChatBtn: !!sidebarChatBtn,
+        chatModal: !!chatModal
+      });
+
+      function toggleChatModal(e) {
+        if (e) {
+          e.preventDefault();
+          e.stopPropagation();
+        }
+        if (!chatModal) return;
+
+        const isHidden = chatModal.classList.contains('hidden');
+        chatModal.classList.toggle('hidden');
+
+        if (isHidden) {
+          // Just opened
+          if (chatInput) chatInput.focus();
+          if (sidebarChatBtn) sidebarChatBtn.classList.add('active');
+        } else {
+          // Just closed
+          if (sidebarChatBtn) sidebarChatBtn.classList.remove('active');
+        }
+      }
+
+      function closeChat() {
+        if (chatModal) chatModal.classList.add('hidden');
+        if (sidebarChatBtn) sidebarChatBtn.classList.remove('active');
+      }
+
+      // Attach handlers
+      if (chatBtn) chatBtn.addEventListener('click', toggleChatModal);
+      if (sidebarChatBtn) sidebarChatBtn.addEventListener('click', toggleChatModal);
+      if (closeChatBtn) closeChatBtn.addEventListener('click', closeChat);
+
+      // Chat form submission
+      if (chatForm) {
+        chatForm.addEventListener('submit', async function (e) {
+          e.preventDefault();
+          const message = chatInput.value.trim();
+          if (!message) return;
+
+          addMessage(message, 'user');
+          chatInput.value = '';
+
+          const typingEl = addTypingIndicator();
+
+          try {
+            // Get aiContext from global scope (defined in earlier script block)
+            const context = window.aiContext || {};
+
+            // Use the chat endpoint with proper generate_ai_response handlers
+            let res = await fetch('/api/chat', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ message, context })
+            });
+
+            // If main endpoint fails, try AI Council as fallback
+            if (!res.ok) {
+              res = await fetch('/api/v2/ai/chat', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ message, session_id: 'dashboard', context })
+              });
+            }
+
+            removeTypingIndicator(typingEl);
+
+            if (res.ok) {
+              const data = await res.json();
+              const text = data.message || data.response || 'No response';
+              addMessage(text, 'ai');
+            } else {
+              addMessage('Sorry, I encountered an error.', 'ai');
+            }
+          } catch (err) {
+            removeTypingIndicator(typingEl);
+            addMessage('Connection error. Please try again.', 'ai');
+          }
+        });
+      }
+
+      function addMessage(text, sender) {
+        if (!chatMessages) return;
+        const div = document.createElement('div');
+        div.className = 'chat-message ' + sender;
+        div.innerHTML = text
+          .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
+          .replace(/\n/g, '<br>')
+          .replace(/- /g, '• ');
+        chatMessages.appendChild(div);
+        chatMessages.scrollTop = chatMessages.scrollHeight;
+      }
+
+      function addTypingIndicator() {
+        if (!chatMessages) return null;
+        const div = document.createElement('div');
+        div.className = 'chat-message ai typing';
+        div.innerHTML = '<span class="dot"></span><span class="dot"></span><span class="dot"></span>';
+        chatMessages.appendChild(div);
+        chatMessages.scrollTop = chatMessages.scrollHeight;
+        return div;
+      }
+
+      function removeTypingIndicator(el) {
+        if (el && el.parentNode) el.parentNode.removeChild(el);
+      }
+
+      // Quick action buttons
+      document.querySelectorAll('.quick-action').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          if (chatInput && chatForm) {
+            chatInput.value = btn.dataset.query || '';
+            chatForm.dispatchEvent(new Event('submit'));
+          }
+        });
+      });
+
+      console.log('Chat handlers initialized successfully');
+    })();
+  </script>
+</body>
+
+</html>

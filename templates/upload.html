@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Upload CSV</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+
+    <!-- Bootstrap -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+
+    <style>
+        :root {
+            --bg: #f7f9fc;
+            --card: #ffffff;
+            --border: #e2e8f0;
+            --text-dark: #1a1f36;
+            --text-light: #4f5b76;
+            --primary: #4b70f5;
+        }
+
+        body {
+            background: var(--bg);
+            font-family: "Inter", sans-serif;
+            color: var(--text-dark);
+            padding: 40px 20px;
+        }
+
+        .upload-card {
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 14px;
+            max-width: 500px;
+            margin: auto;
+            padding: 35px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.04);
+        }
+
+        .btn-primary {
+            background: var(--primary);
+            border-color: var(--primary);
+            padding: 12px;
+            width: 100%;
+            border-radius: 8px;
+            font-size: 16px;
+        }
+
+        .back-link {
+            text-align: center;
+            display: block;
+            margin-top: 20px;
+            color: var(--primary);
+            text-decoration: none;
+            font-weight: 500;
+        }
+
+        .back-link:hover {
+            text-decoration: underline;
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="upload-card">
+    <h3 class="mb-3 fw-semibold">Upload CSV File</h3>
+    <p class="text-light">Upload your energy or fuel dataset to generate AI insights.</p>
+
+    <form action="/upload" method="POST" enctype="multipart/form-data">
+        <label class="form-label fw-semibold">Choose File</label>
+        <input class="form-control mb-3" type="file" name="file" accept=".csv" required>
+
+        <button class="btn btn-primary">Upload & Analyze</button>
+    </form>
+</div>
+
+<a href="/" class="back-link">&larr; Back to Home</a>
+
+</body>
+</html>
