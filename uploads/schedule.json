@@ -1,1 +1,23 @@
-[]
+[
+  {
+    "id": "HVAC Maintenance",
+    "energy_kwh": 2000,
+    "duration_days": 1,
+    "earliest": 0,
+    "latest": 7
+  },
+  {
+    "id": "Production Line A",
+    "energy_kwh": 5000,
+    "duration_days": 1,
+    "earliest": 0,
+    "latest": 14
+  },
+  {
+    "id": "Boiler Inspection",
+    "energy_kwh": 1200,
+    "duration_days": 1,
+    "earliest": 3,
+    "latest": 10
+  }
+]

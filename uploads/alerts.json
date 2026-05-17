@@ -1,0 +1,236 @@
+[
+    {
+        "id": "564791ff",
+        "type": "Compliance",
+        "message": "High credit deficit predicted: 19244.49 units required.",
+        "severity": "Medium",
+        "source": "Trading Engine",
+        "timestamp": "2026-05-02T15:00:05.217197",
+        "read": false
+    },
+    {
+        "id": "a1da8c75",
+        "type": "Anomaly",
+        "message": "Potential anomaly detected: Significant Emission spike",
+        "severity": "Medium",
+        "source": "Anomaly Engine",
+        "timestamp": "2026-05-02T15:00:05.183005",
+        "read": false
+    },
+    {
+        "id": "45cdeb44",
+        "type": "Compliance",
+        "message": "High credit deficit predicted: 19684.4 units required.",
+        "severity": "Medium",
+        "source": "Trading Engine",
+        "timestamp": "2026-04-28T11:59:26.505928",
+        "read": false
+    },
+    {
+        "id": "7ab07ff8",
+        "type": "Anomaly",
+        "message": "Potential anomaly detected: Significant Emission spike",
+        "severity": "Medium",
+        "source": "Anomaly Engine",
+        "timestamp": "2026-04-28T11:59:26.470044",
+        "read": false
+    },
+    {
+        "id": "8e186222",
+        "type": "Compliance",
+        "message": "High credit deficit predicted: 19296.81 units required.",
+        "severity": "Medium",
+        "source": "Trading Engine",
+        "timestamp": "2026-04-28T11:19:04.574634",
+        "read": false
+    },
+    {
+        "id": "9b7e3fd6",
+        "type": "Anomaly",
+        "message": "Potential anomaly detected: Significant Emission spike",
+        "severity": "Medium",
+        "source": "Anomaly Engine",
+        "timestamp": "2026-04-28T11:19:04.532100",
+        "read": false
+    },
+    {
+        "id": "5bcfd754",
+        "type": "Compliance",
+        "message": "High credit deficit predicted: 18851.32 units required.",
+        "severity": "Medium",
+        "source": "Trading Engine",
+        "timestamp": "2026-04-27T11:07:32.635373",
+        "read": false
+    },
+    {
+        "id": "7b67e966",
+        "type": "Anomaly",
+        "message": "Potential anomaly detected: Significant Emission spike",
+        "severity": "Medium",
+        "source": "Anomaly Engine",
+        "timestamp": "2026-04-27T11:07:32.607052",
+        "read": false
+    },
+    {
+        "id": "4b9948e8",
+        "type": "Compliance",
+        "message": "High credit deficit predicted: 19527.65 units required.",
+        "severity": "Medium",
+        "source": "Trading Engine",
+        "timestamp": "2026-04-26T23:53:33.858328",
+        "read": false
+    },
+    {
+        "id": "e2bd2844",
+        "type": "Anomaly",
+        "message": "Potential anomaly detected: Significant Emission spike",
+        "severity": "Medium",
+        "source": "Anomaly Engine",
+        "timestamp": "2026-04-26T23:53:33.824032",
+        "read": false
+    },
+    {
+        "id": "d8cd55d7",
+        "type": "Compliance",
+        "message": "High credit deficit predicted: 19252.7 units required.",
+        "severity": "Medium",
+        "source": "Trading Engine",
+        "timestamp": "2026-04-25T09:24:11.629692",
+        "read": false
+    },
+    {
+        "id": "94158058",
+        "type": "Anomaly",
+        "message": "Potential anomaly detected: Significant Emission spike",
+        "severity": "Medium",
+        "source": "Anomaly Engine",
+        "timestamp": "2026-04-25T09:24:11.601905",
+        "read": false
+    },
+    {
+        "id": "2d0963ce",
+        "type": "Compliance",
+        "message": "High credit deficit predicted: 19297.53 units required.",
+        "severity": "Medium",
+        "source": "Trading Engine",
+        "timestamp": "2026-04-25T09:08:02.797130",
+        "read": false
+    },
+    {
+        "id": "e5b11721",
+        "type": "Compliance",
+        "message": "High credit deficit predicted: 19272.25 units required.",
+        "severity": "Medium",
+        "source": "Trading Engine",
+        "timestamp": "2026-04-25T09:02:49.303816",
+        "read": false
+    },
+    {
+        "id": "bfb858ea",
+        "type": "Anomaly",
+        "message": "Potential anomaly detected: Significant Emission spike",
+        "severity": "Medium",
+        "source": "Anomaly Engine",
+        "timestamp": "2026-04-25T09:02:49.270162",
+        "read": false
+    },
+    {
+        "id": "dc9e23e3",
+        "type": "Compliance",
+        "message": "High credit deficit predicted: 19341.5 units required.",
+        "severity": "Medium",
+        "source": "Trading Engine",
+        "timestamp": "2026-04-25T08:45:33.847913",
+        "read": false
+    },
+    {
+        "id": "17cab05a",
+        "type": "Anomaly",
+        "message": "Potential anomaly detected: Significant Emission spike",
+        "severity": "Medium",
+        "source": "Anomaly Engine",
+        "timestamp": "2026-04-25T08:45:33.815831",
+        "read": false
+    },
+    {
+        "id": "462d7202",
+        "type": "Compliance",
+        "message": "High credit deficit predicted: 19338.65 units required.",
+        "severity": "Medium",
+        "source": "Trading Engine",
+        "timestamp": "2026-04-15T10:00:02.096340",
+        "read": false
+    },
+    {
+        "id": "09344a6c",
+        "type": "Anomaly",
+        "message": "Potential anomaly detected: Significant Emission spike",
+        "severity": "Medium",
+        "source": "Anomaly Engine",
+        "timestamp": "2026-04-15T10:00:02.064493",
+        "read": false
+    },
+    {
+        "id": "ebe7f00a",
+        "type": "Compliance",
+        "message": "High credit deficit predicted: 19499.83 units required.",
+        "severity": "Medium",
+        "source": "Trading Engine",
+        "timestamp": "2026-04-13T16:04:41.232284",
+        "read": false
+    },
+    {
+        "id": "567f1287",
+        "type": "Compliance",
+        "message": "High credit deficit predicted: 19310.24 units required.",
+        "severity": "Medium",
+        "source": "Trading Engine",
+        "timestamp": "2026-04-13T16:03:33.138888",
+        "read": false
+    },
+    {
+        "id": "5986e8f8",
+        "type": "Anomaly",
+        "message": "Potential anomaly detected: Significant Emission spike",
+        "severity": "Medium",
+        "source": "Anomaly Engine",
+        "timestamp": "2026-04-13T16:03:33.113040",
+        "read": false
+    },
+    {
+        "id": "b164bf5a",
+        "type": "Compliance",
+        "message": "High credit deficit predicted: 19271.22 units required.",
+        "severity": "Medium",
+        "source": "Trading Engine",
+        "timestamp": "2026-04-12T22:06:48.554522",
+        "read": false
+    },
+    {
+        "id": "bdc69370",
+        "type": "Compliance",
+        "message": "High credit deficit predicted: 19398.09 units required.",
+        "severity": "Medium",
+        "source": "Trading Engine",
+        "timestamp": "2026-04-12T22:04:56.583576",
+        "read": false
+    },
+    {
+        "id": "060d61be",
+        "type": "Compliance",
+        "message": "High credit deficit predicted: 19258.06 units required.",
+        "severity": "Medium",
+        "source": "Trading Engine",
+        "timestamp": "2026-04-12T22:03:36.610027",
+        "read": false
+    },
+    {
+        "id": "627748d1",
+        "type": "Anomaly",
+        "message": "Potential anomaly detected: Significant Emission spike",
+        "severity": "Medium",
+        "source": "Anomaly Engine",
+        "timestamp": "2026-04-12T22:03:36.589178",
+        "read": true
+    }
+]

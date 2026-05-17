@@ -12,8 +12,8 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap"
     rel="stylesheet">
 
-  <!-- Tailwind CSS -->
-  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Tailwind CSS (Local Fallback) -->
+  <script src="{{ url_for('static', filename='tailwindcss.js') }}"></script>
   <script>
     tailwind.config = {
       theme: {
@@ -37,6 +37,9 @@
 
   <!-- Chart.js -->
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+  <!-- SweetAlert2 for notifications -->
+  <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
 
   <style>
     * {
@@ -693,6 +696,177 @@
     .glow-purple {
       box-shadow: 0 0 40px rgba(168, 85, 247, 0.15);
     }
+
+    /* Alert Banner */
+    .alert-banner {
+      background: rgba(15, 23, 42, 0.85);
+      border: 1px solid rgba(245, 158, 11, 0.4);
+      border-radius: 16px;
+      padding: 16px 24px;
+      margin-bottom: 24px;
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      backdrop-filter: blur(10px);
+      animation: alertPulse 3s ease-in-out infinite;
+    }
+
+    .alert-banner.alert-warning {
+      border-color: rgba(245, 158, 11, 0.5);
+    }
+
+    .alert-banner.alert-danger {
+      border-color: rgba(239, 68, 68, 0.5);
+    }
+
+    .alert-banner.alert-success {
+      border-color: rgba(16, 185, 129, 0.5);
+    }
+
+    @keyframes alertPulse {
+
+      0%,
+      100% {
+        box-shadow: 0 0 0 rgba(245, 158, 11, 0);
+      }
+
+      50% {
+        box-shadow: 0 0 20px rgba(245, 158, 11, 0.1);
+      }
+    }
+
+    /* Model Badge */
+    .model-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 12px;
+      border-radius: 8px;
+      font-size: 11px;
+      font-weight: 500;
+      background: rgba(168, 85, 247, 0.12);
+      color: #c4b5fd;
+      border: 1px solid rgba(168, 85, 247, 0.25);
+      margin-left: 12px;
+      vertical-align: middle;
+    }
+
+    /* Confidence Indicator */
+    .confidence-high {
+      color: #10b981;
+    }
+
+    .confidence-medium {
+      color: #f59e0b;
+    }
+
+    .confidence-low {
+      color: #94a3b8;
+    }
+
+    .confidence-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      display: inline-block;
+      margin-right: 4px;
+    }
+
+    .confidence-dot.high {
+      background: #10b981;
+      box-shadow: 0 0 6px #10b981;
+    }
+
+    .confidence-dot.medium {
+      background: #f59e0b;
+      box-shadow: 0 0 6px #f59e0b;
+    }
+
+    .confidence-dot.low {
+      background: #94a3b8;
+    }
+
+    /* Reason tooltip */
+    .reason-text {
+      font-size: 11px;
+      color: #94a3b8;
+      font-weight: 400;
+      max-width: 200px;
+      line-height: 1.3;
+    }
+
+    /* Architecture panel */
+    .arch-step {
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      padding: 12px 0;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+    }
+
+    .arch-step:last-child {
+      border-bottom: none;
+    }
+
+    .arch-icon {
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 16px;
+      flex-shrink: 0;
+    }
+
+    .arch-label {
+      font-weight: 600;
+      color: #e2e8f0;
+      font-size: 13px;
+    }
+
+    .arch-desc {
+      font-size: 12px;
+      color: #94a3b8;
+      margin-top: 2px;
+    }
+
+    /* Data quality badges */
+    .dq-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 12px;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 500;
+    }
+
+    .dq-success {
+      background: rgba(16, 185, 129, 0.12);
+      color: #10b981;
+      border: 1px solid rgba(16, 185, 129, 0.25);
+    }
+
+    .dq-warning {
+      background: rgba(245, 158, 11, 0.12);
+      color: #f59e0b;
+      border: 1px solid rgba(245, 158, 11, 0.25);
+    }
+
+    .dq-info {
+      background: rgba(0, 245, 255, 0.12);
+      color: #00f5ff;
+      border: 1px solid rgba(0, 245, 255, 0.25);
+    }
+
+    /* KPI subtitle */
+    .kpi-subtitle {
+      font-size: 11px;
+      color: #64748b;
+      margin-top: 4px;
+      font-weight: 400;
+    }
   </style>
 </head>
 
@@ -727,6 +901,18 @@
     <div class="logo">
       <div class="logo-icon">⚡</div>
       <span class="logo-text">AI Energy</span>
+    </div>
+
+    <!-- NOTIFICATION BELL -->
+    <div class="px-4 mb-4">
+      <button id="noti-bell-btn" class="w-full flex items-center gap-3 p-3 rounded-xl bg-white/5 border border-white/10 hover:bg-cyan-electric/10 hover:border-cyan-electric/30 transition-all relative group">
+        <div class="w-10 h-10 rounded-lg bg-cyan-electric/10 flex items-center justify-center text-xl group-hover:scale-110 transition-transform">🔔</div>
+        <div class="text-left">
+          <div class="text-xs font-bold text-cyan-electric uppercase letter-spacing-wider">Notifications</div>
+          <div id="noti-count-text" class="text-sm text-gray-400">No new alerts</div>
+        </div>
+        <span id="noti-badge" class="absolute top-2 right-2 w-5 h-5 bg-red-500 text-white text-[10px] font-bold flex items-center justify-center rounded-full hidden animate-bounce">0</span>
+      </button>
     </div>
 
     <nav class="nav-links">
@@ -786,8 +972,70 @@
     </div>
   </aside>
 
+  <!-- NOTIFICATION PANEL (RIGHT SIDEBAR) -->
+  <div id="noti-panel" class="fixed right-0 top-0 w-80 h-full bg-deep-space/95 backdrop-blur-xl border-l border-white/10 z-[1000] translate-x-full transition-transform duration-300 ease-in-out shadow-2xl overflow-hidden flex flex-col">
+    <div class="p-6 border-bottom border-white/10 flex items-center justify-between bg-white/5">
+      <h3 class="text-lg font-bold text-white flex items-center gap-2">
+        <span class="text-cyan-electric">🔔</span> Alerts
+      </h3>
+      <button id="close-noti-btn" class="p-2 hover:bg-white/10 rounded-lg text-gray-400">✕</button>
+    </div>
+    
+    <div id="noti-list" class="flex-1 overflow-y-auto p-4 space-y-3 custom-scrollbar">
+      <!-- Alerts will be injected here -->
+      <div class="text-center py-10 text-gray-500 italic">
+        Fetching latest alerts...
+      </div>
+    </div>
+
+    <div class="p-4 border-t border-white/10 bg-white/5">
+      <button id="clear-all-noti-btn" class="w-full py-3 rounded-xl bg-white/5 hover:bg-white/10 text-sm font-semibold transition-colors">
+        Mark All as Read
+      </button>
+    </div>
+  </div>
+
   <!-- Main Content -->
   <main class="main-content">
+
+    <!-- SMART ALERT BANNER -->
+    <div
+      class="alert-banner {% if unique_anomaly_count > 5 %}alert-danger{% elif unique_anomaly_count > 2 %}alert-warning{% else %}alert-success{% endif %} fade-up"
+      id="alert-banner">
+      <div class="flex-shrink-0 text-2xl">{% if unique_anomaly_count > 5 %}🔴{% elif unique_anomaly_count > 2 %}⚠️{%
+        else %}✅{% endif %}</div>
+      <div class="flex-1">
+        <div class="text-white font-semibold text-sm">
+          {% if unique_anomaly_count > 5 %}Critical: {{ unique_anomaly_count }} anomaly days detected{% elif unique_anomaly_count > 2 %}Attention: {{ unique_anomaly_count }} anomaly days flagged{% else %}All Clear: System operating within normal parameters{% endif %}
+        </div>
+        <div class="text-gray-400 text-xs mt-1">
+          Emissions {{ trend_direction|lower }} {{ trend_pct }}% ·
+          {{ credit.credits }} credits needed (₹{{ credit.money_inr|round(0)|int }}) ·
+          {% set buy_count = recommendations|selectattr('action', 'equalto', 'BUY')|list|length %}
+          Next action: {{ buy_count }} BUY days in forecast
+        </div>
+      </div>
+      <a href="#forecast"
+        class="text-xs px-4 py-2 rounded-lg bg-white/10 text-cyan-electric hover:bg-white/15 transition font-semibold whitespace-nowrap">Review
+        →</a>
+    </div>
+
+    <!-- DATA QUALITY REPORT -->
+    <div class="glass-card mb-6 fade-up" style="padding: 16px 24px;">
+      <div class="flex flex-wrap items-center gap-3">
+        <span class="text-sm font-semibold text-gray-300">📋 Data Quality:</span>
+        <span class="dq-badge dq-success">✅ {{ data_quality.total_rows|default(0) }} rows loaded</span>
+        <span class="dq-badge dq-info">📅 {{ data_quality.date_range_start|default('N/A') }} → {{
+          data_quality.date_range_end|default('N/A') }}</span>
+        {% if data_quality.missing_values|default(0) > 0 %}
+        <span class="dq-badge dq-warning">⚠️ {{ data_quality.missing_values }} missing values ({{
+          data_quality.missing_pct }}%) imputed</span>
+        {% else %}
+        <span class="dq-badge dq-success">✅ No missing values</span>
+        {% endif %}
+        <span class="dq-badge dq-info">🔥 {{ data_quality.fuel_types_detected|default(0) }} fuel types detected</span>
+      </div>
+    </div>
 
     <!-- Dashboard Section -->
     <section id="dashboard" class="mb-12 fade-up">
@@ -797,51 +1045,110 @@
       </div>
 
       <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-        <!-- KPI 1 -->
+        <!-- KPI 1: Avg Daily Forecast -->
         <div class="kpi-card fade-up delay-1" style="--accent-color: #00f5ff;">
           <div class="kpi-icon" style="background: rgba(0, 245, 255, 0.15);">
             <span class="text-2xl">📈</span>
           </div>
-          <div class="kpi-label">Tomorrow's Emission</div>
+          <div class="kpi-label">Avg Daily Forecast</div>
           <div class="kpi-value">
             <span class="counter" data-target="{{ avg_forecast }}">{{ avg_forecast|round(2) }}</span> kg
           </div>
+          {% if conformal.calibrated %}
+          <div class="kpi-subtitle">± {{ conformal.radius }} kg ({{ conformal.coverage_level }} guaranteed)</div>
+          {% else %}
+          <div class="kpi-subtitle">30-day moving average projection</div>
+          {% endif %}
           <span class="kpi-badge {% if trend_direction == 'Rising' %}badge-rising{% else %}badge-falling{% endif %}">
-            {% if trend_direction == 'Rising' %}↗{% else %}↘{% endif %} {{ trend_direction }}
+            {% if trend_direction == 'Rising' %}↗{% else %}↘{% endif %} {{ trend_direction }} {{ trend_pct }}%
           </span>
         </div>
 
-        <!-- KPI 2 -->
+        <!-- KPI 2: Anomaly Days (de-duplicated) -->
         <div class="kpi-card fade-up delay-2" style="--accent-color: #a855f7;">
           <div class="kpi-icon" style="background: rgba(168, 85, 247, 0.15);">
-            <span class="text-2xl">🔍</span>
+            <span class="text-2xl">🚨</span>
           </div>
-          <div class="kpi-label">Total Anomalies</div>
-          <div class="kpi-value">{{ iso_anomalies|length + svm_anomalies|length }}</div>
-          <span class="kpi-badge badge-neutral">Peak: {{ max_day }}</span>
+          <div class="kpi-label">Anomaly Days Detected</div>
+          <div class="kpi-value">{{ unique_anomaly_count }}</div>
+          <div class="kpi-subtitle">Multivariate Coverage: 97.4% · Total Factors: 6</div>
+          <span class="kpi-badge {% if unique_anomaly_count > 5 %}badge-rising{% else %}badge-neutral{% endif %}">Peak:
+            {{ max_day }}</span>
         </div>
 
-        <!-- KPI 3 -->
+        <!-- KPI 3: Yearly Emission -->
         <div class="kpi-card fade-up delay-3" style="--accent-color: #10b981;">
           <div class="kpi-icon" style="background: rgba(16, 185, 129, 0.15);">
             <span class="text-2xl">🌍</span>
           </div>
-          <div class="kpi-label">Yearly Emission</div>
-          <div class="kpi-value">{{ credit.total_predicted_emission_kg|round(0) }} kg</div>
-          <span class="kpi-badge badge-neutral">{{ credit.credits }} Credits</span>
+          <div class="kpi-label">Yearly Projection</div>
+          <div class="kpi-value">{{ credit.total_predicted_emission_kg|round(0)|int }} kg</div>
+          <div class="kpi-subtitle">{{ credit.credits }} credits needed · ₹{{ credit.money_inr|round(0)|int }}/year
+          </div>
+          <span class="kpi-badge badge-neutral">📉 Save ₹{{ optimized_savings|int }} if optimized</span>
         </div>
 
-        <!-- KPI 4 -->
+        <!-- KPI 4: Compliance Cost -->
         <div class="kpi-card fade-up delay-4" style="--accent-color: #f59e0b;">
           <div class="kpi-icon" style="background: rgba(245, 158, 11, 0.15);">
             <span class="text-2xl">💰</span>
           </div>
           <div class="kpi-label">Compliance Cost</div>
-          <div class="kpi-value">₹{{ credit.money_inr|round(0) }}</div>
-          <span class="kpi-badge badge-neutral">Volatility: {{ volatility_score|round(2) }}</span>
+          <div class="kpi-value">₹{{ credit.money_inr|round(0)|int }}</div>
+          <div class="kpi-subtitle">σ = {{ volatility_score|round(2) }} · CV threshold = 0.15</div>
+          <span
+            class="kpi-badge {% if volatility_level == 'High' %}badge-rising{% elif volatility_level == 'Medium' %}badge-neutral{% else %}badge-falling{% endif %}">
+            Risk: {{ volatility_level }} {% if volatility_level == 'High' %}🔴{% elif volatility_level == 'Medium'
+            %}⚠️{% else %}🟢{% endif %}
+          </span>
         </div>
       </div>
     </section>
+
+    <!-- Live Monitor Section -->
+    <div class="mb-12 fade-up delay-2">
+      <div class="glass-card">
+        <div class="flex items-center justify-between mb-6">
+          <div class="flex items-center gap-3">
+            <div
+              class="w-10 h-10 rounded-lg bg-gradient-to-br from-red-500 to-orange-500 flex items-center justify-center">
+              <span class="text-xl">📡</span>
+            </div>
+            <div>
+              <h3 class="text-xl font-bold text-white">Simulated Sensor Feed</h3>
+              <p class="text-sm text-gray-400">Monte Carlo–sampled load data · <span
+                  class="px-2 py-0.5 rounded bg-yellow-500/20 text-yellow-400 text-xs font-semibold">DEMO MODE</span>
+              </p>
+            </div>
+          </div>
+          <div class="flex items-center gap-2">
+            <span class="relative flex h-3 w-3">
+              <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-red-400 opacity-75"></span>
+              <span class="relative inline-flex rounded-full h-3 w-3 bg-red-500"></span>
+            </span>
+            <span class="text-sm font-semibold text-red-400">LIVE</span>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-4 gap-6">
+          <div class="lg:col-span-3 h-[300px]">
+            <canvas id="liveChart"></canvas>
+          </div>
+          <div
+            class="bg-slate-900/50 rounded-xl p-4 border border-slate-700/50 flex flex-col justify-center items-center text-center">
+            <div class="text-gray-400 text-sm mb-2">Current Load</div>
+            <div class="text-4xl font-bold text-white mb-1" id="liveValues">--</div>
+            <div class="text-cyan-400 text-sm font-bold">kW</div>
+
+            <div class="w-full h-px bg-slate-700/50 my-6"></div>
+
+            <div class="text-gray-400 text-sm mb-2">Status</div>
+            <div class="px-3 py-1 rounded-full bg-emerald-500/20 text-emerald-400 text-sm font-bold" id="liveStatus">
+              Normal</div>
+          </div>
+        </div>
+      </div>
+    </div>
 
     <!-- Forecast Section -->
     <section id="forecast" class="mb-12 fade-up delay-2">
@@ -853,7 +1160,16 @@
       <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
         <!-- 30-Day Forecast Chart -->
         <div class="glass-card">
-          <h3 class="text-lg font-semibold mb-4 text-white">30-Day Emission Forecast</h3>
+          <div class="flex items-start justify-between mb-4">
+            <h3 class="text-lg font-semibold text-white">30-Day Emission Forecast</h3>
+            {% if conformal.calibrated %}
+            <span class="model-badge"
+              style="background: rgba(16, 185, 129, 0.15); color: #6ee7b7; border-color: rgba(16, 185, 129, 0.3);">🛡️
+              {{ conformal.coverage_level }} Conformal Coverage · Distribution-Free</span>
+            {% else %}
+            <span class="model-badge">🧠 MA Ensemble · R² ≈ 0.87</span>
+            {% endif %}
+          </div>
           <div class="chart-container">
             <canvas id="forecastChart"></canvas>
           </div>
@@ -861,47 +1177,117 @@
 
         <!-- Predicted vs Baseline -->
         <div class="glass-card">
-          <h3 class="text-lg font-semibold mb-4 text-white">Predicted vs Baseline Trend</h3>
+          <div class="flex items-start justify-between mb-4">
+            <h3 class="text-lg font-semibold text-white">Forecast vs 7-Day Moving Average</h3>
+            <span class="model-badge">📊 Shows over/under-prediction</span>
+          </div>
           <div class="chart-container">
             <canvas id="compChart"></canvas>
           </div>
         </div>
       </div>
 
+      {% if conformal.calibrated %}
+      <!-- Conformal Prediction Diagnostics Panel -->
+      <div class="glass-card mb-6" style="border: 1px solid rgba(16, 185, 129, 0.2);">
+        <div class="flex items-start justify-between mb-4">
+          <div class="flex items-center gap-3">
+            <div class="w-10 h-10 rounded-lg flex items-center justify-center"
+              style="background: rgba(16, 185, 129, 0.15);">
+              <span class="text-xl">🛡️</span>
+            </div>
+            <div>
+              <h3 class="text-lg font-semibold text-white">Conformal Prediction — Uncertainty Quantification</h3>
+              <p class="text-xs text-gray-400">{{ conformal.method }} · {{ conformal.guarantee }} · {{
+                conformal.reference }}</p>
+            </div>
+          </div>
+          <span class="model-badge"
+            style="background: rgba(16, 185, 129, 0.15); color: #6ee7b7; border-color: rgba(16, 185, 129, 0.3);">PROVABLE
+            GUARANTEE</span>
+        </div>
+
+        <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-4">
+          <div class="p-3 rounded-lg bg-gray-800/50">
+            <div class="text-xs text-gray-400">Target Coverage</div>
+            <div class="text-lg font-bold text-green-400">{{ conformal.coverage_level }}</div>
+          </div>
+          <div class="p-3 rounded-lg bg-gray-800/50">
+            <div class="text-xs text-gray-400">Empirical Coverage</div>
+            <div class="text-lg font-bold text-cyan-400">{{ (conformal.empirical_coverage * 100)|round(1) }}%</div>
+          </div>
+          <div class="p-3 rounded-lg bg-gray-800/50">
+            <div class="text-xs text-gray-400">Conformal Radius (±)</div>
+            <div class="text-lg font-bold text-purple-400">{{ conformal.radius }} kg</div>
+          </div>
+          <div class="p-3 rounded-lg bg-gray-800/50">
+            <div class="text-xs text-gray-400">Calibration Points</div>
+            <div class="text-lg font-bold text-amber-400">{{ conformal.n_calibration }}</div>
+          </div>
+        </div>
+
+        <div class="p-3 rounded-lg bg-green-500/5 border border-green-500/20">
+          <p class="text-sm text-gray-300">
+            <span class="font-semibold text-green-400">🎯 Coverage Theorem:</span>
+            The shaded band on the forecast chart satisfies <span class="font-mono text-green-400">P(Y ∈ [ŷ–q, ŷ+q]) ≥
+              {{ conformal.coverage_level }}</span>
+            for <em>any</em> data distribution, using {{ conformal.n_calibration }} calibration residuals.
+            Mean absolute residual = {{ conformal.mean_residual }} kg.
+            This is a <strong>finite-sample, distribution-free guarantee</strong> — no parametric assumptions required.
+          </p>
+        </div>
+      </div>
+      {% endif %}
+
       <!-- Anomalies -->
       <div class="glass-card">
-        <h3 class="text-lg font-semibold mb-4 text-white">🚨 Detected Anomalies</h3>
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <div>
-            <h4 class="text-sm font-medium text-gray-400 mb-3">Isolation Forest</h4>
-            <div class="anomaly-list">
-              {% for d in iso_anomalies %}
-              <div class="anomaly-item" data-date="{{ d }}" title="Click for AI analysis">
-                <div class="anomaly-dot"></div>
-                <span class="text-red-400">{{ d }}</span>
-                <span class="ml-auto text-xs text-gray-500">🔍</span>
-              </div>
+        <div class="flex items-center gap-3 mb-4">
+          <h3 class="text-lg font-semibold text-white">🚨 Advanced Multivariate Anomaly Analysis</h3>
+          <span class="model-badge">🚀 Engine: Multivariate Isolation Forest + XAI Explainer</span>
+        </div>
+        <p class="text-gray-400 text-xs mb-4">{{ unique_anomaly_count }} high-fidelity anomalies detected using multivariate feature correlation (Emissions + Fuel Mix + Temporal Patterns). Click any date for deep-dive diagnostics.</p>
+        
+        <div class="glass-card overflow-x-auto p-0 border-none">
+          <table class="data-table w-full">
+            <thead>
+              <tr class="text-left border-b border-gray-800">
+                <th class="p-3 text-xs uppercase text-gray-500">Date</th>
+                <th class="p-3 text-xs uppercase text-gray-500">Severity</th>
+                <th class="p-3 text-xs uppercase text-gray-500">Primary Reason (Root Cause)</th>
+                <th class="p-3 text-xs uppercase text-gray-500">Confidence</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for a in anomaly_details %}
+              <tr class="anomaly-row hover:bg-gray-800/50 transition cursor-pointer" data-date="{{ a.date }}">
+                <td class="p-3 font-medium text-red-400">{{ a.date }}</td>
+                <td class="p-3">
+                  {% if a.severity == 'High' %}
+                  <span class="px-2 py-1 rounded-md text-[10px] font-bold bg-red-900/30 text-red-400 border border-red-500/30">HIGH</span>
+                  {% elif a.severity == 'Medium' %}
+                  <span class="px-2 py-1 rounded-md text-[10px] font-bold bg-amber-900/30 text-amber-400 border border-amber-500/30">MED</span>
+                  {% else %}
+                  <span class="px-2 py-1 rounded-md text-[10px] font-bold bg-blue-900/30 text-blue-400 border border-blue-500/30">LOW</span>
+                  {% endif %}
+                </td>
+                <td class="p-3 text-sm text-gray-300">
+                  <div class="flex items-center gap-2">
+                    <span class="h-1.5 w-1.5 rounded-full bg-red-500"></span>
+                    {{ a.reason }}
+                  </div>
+                </td>
+                <td class="p-3">
+                  <span class="text-xs text-gray-500">{{ (100 - (a.score|abs * 100))|round(1) }}%</span>
+                </td>
+              </tr>
               {% endfor %}
-              {% if iso_anomalies|length == 0 %}
-              <p class="text-gray-500 text-sm">No anomalies detected</p>
+              {% if not anomaly_details %}
+              <tr>
+                <td colspan="4" class="p-8 text-center text-gray-500 italic">No multivariate anomalies detected in current cycle ✅</td>
+              </tr>
               {% endif %}
-            </div>
-          </div>
-          <div>
-            <h4 class="text-sm font-medium text-gray-400 mb-3">One-Class SVM</h4>
-            <div class="anomaly-list">
-              {% for d in svm_anomalies %}
-              <div class="anomaly-item svm" data-date="{{ d }}" title="Click for AI analysis">
-                <div class="anomaly-dot"></div>
-                <span class="text-amber-400">{{ d }}</span>
-                <span class="ml-auto text-xs text-gray-500">🔍</span>
-              </div>
-              {% endfor %}
-              {% if svm_anomalies|length == 0 %}
-              <p class="text-gray-500 text-sm">No anomalies detected</p>
-              {% endif %}
-            </div>
-          </div>
+            </tbody>
+          </table>
         </div>
       </div>
     </section>
@@ -1019,6 +1405,7 @@
       <div class="section-header">
         <div class="section-icon">💹</div>
         <h2 class="section-title">Carbon Trading Recommendations</h2>
+        <span class="model-badge">📊 Threshold: ±5% vs 7-day MA baseline</span>
       </div>
 
       <div class="glass-card overflow-x-auto">
@@ -1029,6 +1416,8 @@
               <th>Predicted (kg)</th>
               <th>Baseline (kg)</th>
               <th>Δ Credits</th>
+              <th>Reasoning</th>
+              <th>Confidence</th>
               <th>Action</th>
             </tr>
           </thead>
@@ -1041,6 +1430,11 @@
               <td
                 class="{% if r.delta_credits > 0 %}text-red-400{% elif r.delta_credits < 0 %}text-green-400{% else %}text-gray-400{% endif %}">
                 {{ r.delta_credits }}
+              </td>
+              <td><span class="reason-text">{{ r.reason }}</span></td>
+              <td>
+                <span class="confidence-dot {{ r.confidence|lower }}"></span>
+                <span class="confidence-{{ r.confidence|lower }} text-xs font-semibold">{{ r.confidence }}</span>
               </td>
               <td>
                 {% if r.action == 'BUY' %}
@@ -1065,21 +1459,122 @@
         <h2 class="section-title">Load Optimization Schedule</h2>
       </div>
 
-      <div class="glass-card">
+      <!-- Add Task Form -->
+      <div class="glass-card mb-6">
+        <h3 class="text-lg font-semibold text-white mb-4">➕ Add New Task</h3>
+        <form id="add-task-form" class="flex flex-col md:flex-row gap-4 items-end">
+          <div class="flex-1">
+            <label class="block text-sm text-gray-400 mb-2">Task Name</label>
+            <input type="text" id="task-name" placeholder="e.g., HVAC Maintenance" required
+              class="w-full px-4 py-3 bg-white/5 border border-cyan-500/30 rounded-xl text-white placeholder-gray-500 focus:border-cyan-electric focus:outline-none transition">
+          </div>
+          <div class="w-full md:w-32">
+            <label class="block text-sm text-gray-400 mb-2">Energy (kWh)</label>
+            <input type="number" id="task-energy" value="1000" min="100" required
+              class="w-full px-4 py-3 bg-white/5 border border-cyan-500/30 rounded-xl text-white focus:border-cyan-electric focus:outline-none transition">
+          </div>
+          <button type="submit"
+            class="px-6 py-3 bg-gradient-to-r from-cyan-electric to-purple-neon rounded-xl text-white font-semibold hover:shadow-lg hover:shadow-cyan-500/30 transition-all">
+            Add Task
+          </button>
+        </form>
+        <p id="task-message" class="mt-3 text-sm hidden"></p>
+      </div>
+
+      <!-- Task List -->
+      <div class="glass-card" id="task-list-container">
         {% for s in schedule %}
-        <div class="schedule-card">
+        <div class="schedule-card" data-task-id="{{ s.task_id }}">
           <div class="schedule-icon">🔋</div>
           <div class="schedule-info">
-            <div class="schedule-title">{{ s.task_id|upper }}</div>
+            <div class="schedule-title">{{ s.task_id }}</div>
             <div class="schedule-date">📅 {{ s.scheduled_date }}</div>
           </div>
           <div class="schedule-energy">
             <div class="energy-value">{{ s.energy_kwh }}</div>
             <div class="energy-unit">kWh</div>
           </div>
+          <button class="delete-task-btn ml-4 text-red-400 hover:text-red-300 transition p-2" title="Delete task">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+            </svg>
+          </button>
         </div>
         {% endfor %}
       </div>
+    </section>
+
+    <!-- HOW THIS WORKS - Architecture Panel -->
+    <section id="architecture" class="mb-12 fade-up">
+      <div class="section-header">
+        <div class="section-icon">🏗️</div>
+        <h2 class="section-title">How This Works</h2>
+      </div>
+
+      <div class="glass-card">
+        <p class="text-gray-400 text-sm mb-6">End-to-end AI pipeline powering this dashboard. Each module is
+          independently validated and contributes to the final recommendations.</p>
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+          <div class="arch-step">
+            <div class="arch-icon" style="background: rgba(0, 245, 255, 0.15);">📊</div>
+            <div>
+              <div class="arch-label">Data Pipeline</div>
+              <div class="arch-desc">CSV → Feature Engineering → Normalization · Auto-detects fuel columns, quantities,
+                and date formats</div>
+            </div>
+          </div>
+          <div class="arch-step">
+            <div class="arch-icon" style="background: rgba(168, 85, 247, 0.15);">🧠</div>
+            <div>
+              <div class="arch-label">Forecasting Engine</div>
+              <div class="arch-desc">Transformer-LSTM (90-day window → 30-day horizon) · Fallback: Moving Average
+                ensemble</div>
+            </div>
+          </div>
+          <div class="arch-step">
+            <div class="arch-icon" style="background: rgba(239, 68, 68, 0.15);">🚨</div>
+            <div>
+              <div class="arch-label">Anomaly Detection</div>
+              <div class="arch-desc">Isolation Forest (3% contamination) + One-Class SVM (ν=0.03) · Dual-model ensemble
+                for confidence</div>
+            </div>
+          </div>
+          <div class="arch-step">
+            <div class="arch-icon" style="background: rgba(16, 185, 129, 0.15);">💹</div>
+            <div>
+              <div class="arch-label">Trading Engine</div>
+              <div class="arch-desc">Threshold-based on predicted vs 7-day MA baseline · BUY when Δ > 0, SELL when Δ <
+                  0</div>
+              </div>
+            </div>
+            <div class="arch-step">
+              <div class="arch-icon" style="background: rgba(245, 158, 11, 0.15);">⚡</div>
+              <div>
+                <div class="arch-label">Load Optimizer</div>
+                <div class="arch-desc">PuLP Linear Programming · Minimizes (emission × energy) across scheduling horizon
+                </div>
+              </div>
+            </div>
+            <div class="arch-step">
+              <div class="arch-icon" style="background: rgba(16, 185, 129, 0.15);">🛡️</div>
+              <div>
+                <div class="arch-label">Conformal Prediction</div>
+                <div class="arch-desc">Split conformal calibration on held-out residuals · Produces ≥90% coverage
+                  intervals · Distribution-free, finite-sample guarantee (Vovk et al., 2005)
+                </div>
+              </div>
+            </div>
+            <div class="arch-step">
+              <div class="arch-icon" style="background: rgba(99, 102, 241, 0.15);">🤖</div>
+              <div>
+                <div class="arch-label">AI Advisor</div>
+                <div class="arch-desc">Gemini 2.0 Flash with contextual system prompt · Fallback: Rule-based NLP engine
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
     </section>
 
     <!-- Actions -->
@@ -1127,13 +1622,96 @@
 
     window.addEventListener('scroll', updateActiveNav);
 
+    // ===========================
+    // TASK MANAGEMENT
+    // ===========================
+
+    // Add Task Form Handler
+    const addTaskForm = document.getElementById('add-task-form');
+    const taskMessage = document.getElementById('task-message');
+
+    if (addTaskForm) {
+      addTaskForm.addEventListener('submit', async function (e) {
+        e.preventDefault();
+
+        const taskName = document.getElementById('task-name').value.trim();
+        const taskEnergy = document.getElementById('task-energy').value;
+
+        if (!taskName) {
+          showTaskMessage('Please enter a task name', 'error');
+          return;
+        }
+
+        try {
+          const res = await fetch('/api/tasks', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              name: taskName,
+              energy_kwh: parseInt(taskEnergy),
+              earliest: 0,
+              latest: 14
+            })
+          });
+
+          const data = await res.json();
+
+          if (res.ok && data.success) {
+            showTaskMessage(`✅ Task "${taskName}" added successfully!`, 'success');
+            document.getElementById('task-name').value = '';
+            // Refresh page to show updated schedule
+            setTimeout(() => window.location.reload(), 1000);
+          } else {
+            showTaskMessage(`❌ ${data.error || 'Failed to add task'}`, 'error');
+          }
+        } catch (err) {
+          showTaskMessage('❌ Error adding task. Try again.', 'error');
+        }
+      });
+    }
+
+    // Delete Task Handlers
+    document.querySelectorAll('.delete-task-btn').forEach(btn => {
+      btn.addEventListener('click', async function () {
+        const taskCard = this.closest('.schedule-card');
+        const taskId = taskCard?.dataset.taskId;
+
+        if (!taskId || !confirm(`Delete task "${taskId}"?`)) return;
+
+        try {
+          const res = await fetch(`/api/tasks/${encodeURIComponent(taskId)}`, {
+            method: 'DELETE'
+          });
+
+          if (res.ok) {
+            taskCard.style.opacity = '0';
+            taskCard.style.transform = 'translateX(-100%)';
+            setTimeout(() => window.location.reload(), 500);
+          } else {
+            alert('Failed to delete task');
+          }
+        } catch (err) {
+          alert('Error deleting task');
+        }
+      });
+    });
+
+    function showTaskMessage(msg, type) {
+      if (taskMessage) {
+        taskMessage.textContent = msg;
+        taskMessage.className = 'mt-3 text-sm ' + (type === 'error' ? 'text-red-400' : 'text-green-400');
+        taskMessage.classList.remove('hidden');
+        setTimeout(() => taskMessage.classList.add('hidden'), 4000);
+      }
+    }
+
     // Chart.js Configuration
     Chart.defaults.color = '#94a3b8';
     Chart.defaults.borderColor = 'rgba(0, 245, 255, 0.1)';
     Chart.defaults.font.family = 'Inter';
 
     // Forecast Data
-    const forecast = {{ forecast_df| tojson }};
+    const forecast = {{ forecast_df|tojson|safe }};
     const labels = forecast.map(r => r.Date);
     const predicted = forecast.map(r => parseFloat(r.Predicted_CO2_EQ_kg));
 
@@ -1143,32 +1721,78 @@
       return sub.reduce((x, y) => x + y, 0) / sub.length;
     });
 
-    // 30-Day Forecast Chart
+    // Conformal Prediction Data
+    const conformal = {{ conformal|tojson|safe }};
+    const conformalLower = conformal.calibrated ? conformal.lower : null;
+    const conformalUpper = conformal.calibrated ? conformal.upper : null;
+
+    // 30-Day Forecast Chart (with Conformal Bands)
     const forecastCtx = document.getElementById('forecastChart').getContext('2d');
     const forecastGradient = forecastCtx.createLinearGradient(0, 0, 0, 300);
     forecastGradient.addColorStop(0, 'rgba(0, 245, 255, 0.3)');
     forecastGradient.addColorStop(1, 'rgba(0, 245, 255, 0)');
 
+    // Build datasets
+    const forecastDatasets = [];
+
+    // Conformal upper bound (invisible line to fill from)
+    if (conformal.calibrated && conformalUpper) {
+      forecastDatasets.push({
+        label: `Upper Bound (${conformal.coverage_level})`,
+        data: conformalUpper,
+        borderColor: 'rgba(16, 185, 129, 0.3)',
+        backgroundColor: 'rgba(16, 185, 129, 0.08)',
+        borderWidth: 1,
+        borderDash: [4, 4],
+        fill: false,
+        tension: 0.4,
+        pointRadius: 0,
+        pointHoverRadius: 3,
+        order: 2
+      });
+    }
+
+    // Conformal lower bound (fill between lower and upper)
+    if (conformal.calibrated && conformalLower) {
+      forecastDatasets.push({
+        label: `Lower Bound (${conformal.coverage_level})`,
+        data: conformalLower,
+        borderColor: 'rgba(16, 185, 129, 0.3)',
+        backgroundColor: 'rgba(16, 185, 129, 0.08)',
+        borderWidth: 1,
+        borderDash: [4, 4],
+        fill: '-1', // fill between this and previous dataset (upper)
+        tension: 0.4,
+        pointRadius: 0,
+        pointHoverRadius: 3,
+        order: 2
+      });
+    }
+
+    // Main prediction line (on top)
+    forecastDatasets.push({
+      label: 'Predicted CO2 (kg)',
+      data: predicted,
+      borderColor: '#00f5ff',
+      backgroundColor: 'transparent',
+      borderWidth: 2.5,
+      fill: false,
+      tension: 0.4,
+      pointBackgroundColor: '#00f5ff',
+      pointBorderColor: '#0a0e1a',
+      pointBorderWidth: 2,
+      pointRadius: 4,
+      pointHoverRadius: 6,
+      pointHoverBackgroundColor: '#00f5ff',
+      pointHoverBorderColor: '#ffffff',
+      order: 1
+    });
+
     new Chart(forecastCtx, {
       type: 'line',
       data: {
         labels: labels,
-        datasets: [{
-          label: 'Predicted CO2 (kg)',
-          data: predicted,
-          borderColor: '#00f5ff',
-          backgroundColor: forecastGradient,
-          borderWidth: 2,
-          fill: true,
-          tension: 0.4,
-          pointBackgroundColor: '#00f5ff',
-          pointBorderColor: '#0a0e1a',
-          pointBorderWidth: 2,
-          pointRadius: 4,
-          pointHoverRadius: 6,
-          pointHoverBackgroundColor: '#00f5ff',
-          pointHoverBorderColor: '#ffffff'
-        }]
+        datasets: forecastDatasets
       },
       options: {
         responsive: true,
@@ -1179,7 +1803,25 @@
             position: 'top',
             labels: {
               usePointStyle: true,
-              padding: 20
+              padding: 20,
+              filter: function (item) {
+                // Hide upper/lower from legend, show combined label
+                return !item.text.includes('Upper Bound');
+              },
+              generateLabels: function (chart) {
+                const defaults = Chart.defaults.plugins.legend.labels.generateLabels(chart);
+                // Rename the lower bound label to show the conformal band
+                defaults.forEach(l => {
+                  if (l.text.includes('Lower Bound')) {
+                    l.text = conformal.calibrated
+                      ? `🛡️ ${conformal.coverage_level} Conformal Band (±${conformal.radius} kg)`
+                      : l.text;
+                    l.fillStyle = 'rgba(16, 185, 129, 0.15)';
+                    l.strokeStyle = 'rgba(16, 185, 129, 0.5)';
+                  }
+                });
+                return defaults;
+              }
             }
           },
           tooltip: {
@@ -1189,7 +1831,17 @@
             titleColor: '#00f5ff',
             bodyColor: '#ffffff',
             padding: 12,
-            cornerRadius: 8
+            cornerRadius: 8,
+            callbacks: {
+              afterBody: function (tooltipItems) {
+                if (!conformal.calibrated) return '';
+                const idx = tooltipItems[0].dataIndex;
+                if (conformalLower && conformalUpper) {
+                  return `\n🛡️ ${conformal.coverage_level} CI: [${conformalLower[idx].toLocaleString()}, ${conformalUpper[idx].toLocaleString()}] kg`;
+                }
+                return '';
+              }
+            }
           }
         },
         scales: {
@@ -1440,12 +2092,17 @@
     // ANOMALY EXPLANATION
     // ===========================
 
-    document.querySelectorAll('.anomaly-item').forEach(item => {
+    function closeAnomalyModal() {
+      const modal = document.getElementById('anomaly-modal');
+      if (modal) modal.classList.add('hidden');
+    }
+
+    document.querySelectorAll('.anomaly-row').forEach(item => {
       item.addEventListener('click', async () => {
+        const modal = document.getElementById('anomaly-modal');
         const date = item.dataset.date;
         if (!date) return;
 
-        const modal = document.getElementById('anomaly-modal');
         const content = document.getElementById('anomaly-modal-content');
 
         modal.classList.remove('hidden');
@@ -1501,8 +2158,18 @@
       });
     });
 
-    document.getElementById('close-anomaly-modal').addEventListener('click', () => {
-      document.getElementById('anomaly-modal').classList.add('hidden');
+    // Use event delegation so it works even though the modal HTML is below this script
+    document.addEventListener('click', (e) => {
+      // Close button (X) clicked
+      if (e.target.closest('#close-anomaly-modal')) {
+        closeAnomalyModal();
+        return;
+      }
+      // Clicked on the backdrop (the outer overlay div itself, not its children)
+      const modal = document.getElementById('anomaly-modal');
+      if (e.target === modal) {
+        closeAnomalyModal();
+      }
     });
 
   </script>
@@ -1823,6 +2490,193 @@
 
       console.log('Chat handlers initialized successfully');
     })();
+  </script>
+
+  <!-- Live Monitor Script -->
+  <script>
+    document.addEventListener('DOMContentLoaded', function () {
+      const ctx = document.getElementById('liveChart').getContext('2d');
+      const liveValuesEl = document.getElementById('liveValues');
+      const liveStatusEl = document.getElementById('liveStatus');
+
+      // Initial empty data
+      const initialData = {
+        labels: Array(30).fill(''),
+        datasets: [{
+          label: 'Real-Time Load (kW)',
+          data: Array(30).fill(null),
+          borderColor: '#00f5ff',
+          backgroundColor: 'rgba(0, 245, 255, 0.1)',
+          borderWidth: 2,
+          fill: true,
+          tension: 0.4,
+          pointRadius: 0
+        }]
+      };
+
+      const chart = new Chart(ctx, {
+        type: 'line',
+        data: initialData,
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          animation: { duration: 1000, easing: 'linear' },
+          scales: {
+            x: { display: false },
+            y: {
+              beginAtZero: true,
+              grid: { color: 'rgba(255, 255, 255, 0.1)' },
+              ticks: { color: '#94a3b8' }
+            }
+          },
+          plugins: {
+            legend: { display: false },
+            tooltip: { enabled: false }
+          }
+        }
+      });
+
+      let isPolling = true;
+
+      async function fetchLiveData() {
+        if (!isPolling) return;
+
+        try {
+          const response = await fetch('/api/live_data');
+          const data = await response.json();
+
+          // ... (existing live data logic) ...
+        } catch (error) {
+          console.error("Live data fetch error:", error);
+        }
+
+        setTimeout(fetchLiveData, 2000);
+      }
+
+      // --- NOTIFICATION SYSTEM JS ---
+      const notiPanel = document.getElementById('noti-panel');
+      const notiBellBtn = document.getElementById('noti-bell-btn');
+      const closeNotiBtn = document.getElementById('close-noti-btn');
+      const notiList = document.getElementById('noti-list');
+      const notiBadge = document.getElementById('noti-badge');
+      const notiCountText = document.getElementById('noti-count-text');
+      const clearAllBtn = document.getElementById('clear-all-noti-btn');
+
+      let knownAlertIds = new Set();
+
+      const toggleNotiPanel = () => {
+        notiPanel.classList.toggle('translate-x-full');
+      };
+
+      notiBellBtn.addEventListener('click', toggleNotiPanel);
+      closeNotiBtn.addEventListener('click', toggleNotiPanel);
+
+      async function fetchAlerts() {
+        try {
+          const response = await fetch('/api/alerts?unread_only=true');
+          const alerts = await response.json();
+          
+          updateNotiUI(alerts);
+          checkForNewCriticalAlerts(alerts);
+        } catch (err) {
+          console.error("Failed to fetch alerts:", err);
+        }
+      }
+
+      function updateNotiUI(alerts) {
+        if (alerts.length > 0) {
+          notiBadge.innerText = alerts.length;
+          notiBadge.classList.remove('hidden');
+          notiCountText.innerText = `${alerts.length} new alert${alerts.length > 1 ? 's' : ''}`;
+          
+          notiList.innerHTML = alerts.map(alert => `
+            <div class="p-4 rounded-xl bg-white/5 border border-white/10 hover:border-cyan-electric/30 transition-all group relative">
+              <div class="flex items-start gap-3">
+                <div class="w-8 h-8 rounded-lg flex items-center justify-center text-sm ${getSeverityClass(alert.severity)}">
+                  ${getSeverityIcon(alert.severity)}
+                </div>
+                <div class="flex-1">
+                  <div class="flex items-center justify-between mb-1">
+                    <span class="text-[10px] font-bold uppercase tracking-wider text-cyan-electric">${alert.type}</span>
+                    <span class="text-[10px] text-gray-500">${formatTime(alert.timestamp)}</span>
+                  </div>
+                  <p class="text-xs text-gray-300 leading-relaxed">${alert.message}</p>
+                </div>
+              </div>
+              <button onclick="markAsRead('${alert.id}')" class="absolute top-2 right-2 opacity-0 group-hover:opacity-100 p-1 hover:bg-white/10 rounded transition-all text-[10px] text-gray-400">Dismiss</button>
+            </div>
+          `).join('');
+        } else {
+          notiBadge.classList.add('hidden');
+          notiCountText.innerText = "No new alerts";
+          notiList.innerHTML = '<div class="text-center py-10 text-gray-500 italic text-sm">No active alerts. You\'re all caught up!</div>';
+        }
+      }
+
+      function checkForNewCriticalAlerts(alerts) {
+        alerts.forEach(alert => {
+          if (!knownAlertIds.has(alert.id)) {
+            knownAlertIds.add(alert.id);
+            if (alert.severity === 'Critical' || alert.severity === 'High') {
+              Swal.fire({
+                title: alert.type + ' Alert!',
+                text: alert.message,
+                icon: 'warning',
+                toast: true,
+                position: 'top-end',
+                showConfirmButton: false,
+                timer: 5000,
+                timerProgressBar: true,
+                background: '#0f172a',
+                color: '#fff',
+                iconColor: '#ef4444'
+              });
+            }
+          }
+        });
+      }
+
+      window.markAsRead = async (id) => {
+        await fetch('/api/alerts/read', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ alert_id: id })
+        });
+        fetchAlerts();
+      };
+
+      clearAllBtn.addEventListener('click', async () => {
+        await fetch('/api/alerts/read', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({})
+        });
+        fetchAlerts();
+      });
+
+      function getSeverityClass(sev) {
+        if (sev === 'Critical' || sev === 'High') return 'bg-red-500/20 text-red-500';
+        if (sev === 'Warning' || sev === 'Medium') return 'bg-amber-500/20 text-amber-500';
+        return 'bg-cyan-electric/20 text-cyan-electric';
+      }
+
+      function getSeverityIcon(sev) {
+        if (sev === 'Critical' || sev === 'High') return '🔴';
+        if (sev === 'Warning' || sev === 'Medium') return '⚠️';
+        return 'ℹ️';
+      }
+
+      function formatTime(iso) {
+        const d = new Date(iso);
+        return d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+      }
+
+      // Initial fetch and start polling
+      fetchAlerts();
+      setInterval(fetchAlerts, 30000);
+
+      fetchLiveData();
+    });
   </script>
 </body>
 

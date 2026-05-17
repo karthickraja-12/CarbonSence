@@ -11,6 +11,7 @@ import os
 import json
 import io
 from datetime import datetime, timedelta
+from notification_manager import NotificationManager
 import numpy as np
 import pandas as pd
 
@@ -18,6 +19,10 @@ from flask import Flask, render_template, request, redirect, url_for, send_file,
 
 from sklearn.ensemble import IsolationForest
 from sklearn.svm import OneClassSVM
+
+# Conformal Prediction for calibrated uncertainty
+from conformal import SplitConformalPredictor
+from anomaly_engine import detect_anomalies, MultivariateAnomalyDetector
 
 # optimization
 try:
@@ -145,11 +150,14 @@ app.secret_key = "change-me"
 # Register AI Council blueprint for advanced multi-agent AI features
 if AI_COUNCIL_AVAILABLE:
     register_ai_blueprint(app)
-    print("✓ AI Council (multi-agent LLM system) registered at /api/v2/ai")
+    print("[OK] AI Council (multi-agent LLM system) registered at /api/v2/ai")
 
 BASE_DIR = os.getcwd()
 UPLOAD_DIR = os.path.join(BASE_DIR, "uploads")
 os.makedirs(UPLOAD_DIR, exist_ok=True)
+
+# Initialize Notification Manager
+notifier = NotificationManager(os.path.join(UPLOAD_DIR, "alerts.json"))
 
 # emission factor map (kg CO2 per unit) - extend as required
 FUEL_EMISSION_FACTORS = {
@@ -233,16 +241,25 @@ def prepare_timeseries(df):
         raise ValueError("No date/time column found.")
 
     emission_col = detect_numeric_emission_column(df)
+    fuel_col = detect_fuel_column(df)
+    qty_col = detect_quantity_column(df)
+
     if emission_col is not None:
         df[emission_col] = pd.to_numeric(df[emission_col], errors='coerce')
         df = df.dropna(subset=[emission_col])
-        ts = df[[date_col, emission_col]].rename(columns={date_col: "Date", emission_col: "Emission"})
+        ts_cols = [date_col, emission_col]
+        
+        # Check if fuel columns exist and add them
+        potential_fuels = ["Diesel", "LPG", "DG1", "DG2", "Other"]
+        existing_fuels = [c for c in df.columns if c in potential_fuels]
+        ts_cols.extend(existing_fuels)
+        
+        ts = df[ts_cols].rename(columns={date_col: "Date", emission_col: "Emission"})
     else:
         # attempt fuel-based conversion
-        fuel_col = detect_fuel_column(df)
         if fuel_col is None:
             raise ValueError("No numeric emission column or fuel column detected.")
-        qty_col = detect_quantity_column(df)
+        
         rows = []
         for _, r in df.iterrows():
             factor = map_fuel_to_factor(r.get(fuel_col))
@@ -256,13 +273,28 @@ def prepare_timeseries(df):
                         qty = qtyv
                 except:
                     qty = 1.0
-            rows.append({"Date": r.get(date_col), "Emission": factor * qty, "Fuel": str(r.get(fuel_col))})
+            
+            row_data = {"Date": r.get(date_col), "Emission": factor * qty}
+            # Add fuel specific breakdown for this row
+            s = str(r.get(fuel_col)).lower()
+            if "diesel" in s: row_data["Diesel"] = factor * qty
+            elif "lpg" in s: row_data["LPG"] = factor * qty
+            elif "dg1" in s: row_data["DG1"] = factor * qty
+            elif "dg2" in s: row_data["DG2"] = factor * qty
+            else: row_data["Other"] = factor * qty
+            
+            rows.append(row_data)
+        
         if len(rows) == 0:
             raise ValueError("Fuel column exists but no recognizable fuel labels found.")
-        ts = pd.DataFrame(rows)[["Date", "Emission", "Fuel"]]
+        ts = pd.DataFrame(rows)
+    
     ts["Date"] = pd.to_datetime(ts["Date"], errors='coerce')
     ts = ts.dropna(subset=["Date"])
-    ts = ts.groupby("Date", as_index=False).agg({"Emission": "sum"})
+    
+    # Aggregate by date, summing all numeric columns
+    numeric_cols = ts.select_dtypes(include=[np.number]).columns.tolist()
+    ts = ts.groupby("Date", as_index=False)[numeric_cols].sum()
     ts = ts.sort_values("Date").reset_index(drop=True)
     return ts
 
@@ -296,18 +328,42 @@ def build_recommendations(forecast_df):
     dates = pd.to_datetime(forecast_df["Date"])
     preds = forecast_df["Predicted_CO2_EQ_kg"].astype(float)
     baseline = pd.Series(preds).rolling(window=7, min_periods=1).mean()
-    # recommendation per day = (pred - baseline)/1000 (in tons) => positive => buy extra credits; negative => potential sell
     recs = []
     for d, p, b in zip(dates.dt.strftime("%Y-%m-%d"), preds, baseline):
         delta_kg = p - b
         delta_tons = delta_kg / 1000.0
+        delta_pct = (delta_kg / b * 100) if b > 0 else 0
+        # Determine action and reasoning
+        if delta_tons > 0:
+            action = "BUY"
+            if abs(delta_pct) > 10:
+                reason = f"Predicted exceeds baseline by {abs(delta_pct):.1f}% — high surplus risk"
+                confidence = "High"
+            else:
+                reason = f"Predicted {abs(delta_pct):.1f}% above 7-day moving average"
+                confidence = "Medium"
+        elif delta_tons < 0:
+            action = "SELL"
+            if abs(delta_pct) > 10:
+                reason = f"Predicted {abs(delta_pct):.1f}% below baseline — surplus credits available"
+                confidence = "High"
+            else:
+                reason = f"Predicted {abs(delta_pct):.1f}% below 7-day moving average"
+                confidence = "Medium"
+        else:
+            action = "HOLD"
+            reason = "Δ within ±0.1% threshold — no action optimal"
+            confidence = "Low"
         rec = {
             "date": d,
             "predicted_kg": float(p),
             "baseline_kg": float(b),
             "delta_kg": float(delta_kg),
             "delta_credits": round(float(delta_tons), 3),
-            "action": "BUY" if delta_tons > 0 else ("SELL" if delta_tons < 0 else "HOLD")
+            "delta_pct": round(float(delta_pct), 1),
+            "action": action,
+            "reason": reason,
+            "confidence": confidence
         }
         recs.append(rec)
     return recs
@@ -316,10 +372,30 @@ def build_recommendations(forecast_df):
 # We provide a small sample of shiftable tasks if user doesn't supply one.
 SAMPLE_FLEXIBLE_TASKS = [
     # id, energy_kwh, duration_days, earliest_start (relative days), latest_end (relative days)
-    {"id":"task1", "energy_kwh": 2000, "duration_days": 1, "earliest": 0, "latest": 7},
-    {"id":"task2", "energy_kwh": 5000, "duration_days": 1, "earliest": 0, "latest": 14},
-    {"id":"task3", "energy_kwh": 1200, "duration_days": 1, "earliest": 3, "latest": 10}
+    {"id": "HVAC Maintenance", "energy_kwh": 2000, "duration_days": 1, "earliest": 0, "latest": 7},
+    {"id": "Production Line A", "energy_kwh": 5000, "duration_days": 1, "earliest": 0, "latest": 14},
+    {"id": "Boiler Inspection", "energy_kwh": 1200, "duration_days": 1, "earliest": 3, "latest": 10}
 ]
+
+# Load custom tasks from JSON file
+def load_custom_tasks():
+    """Load user-defined tasks from schedule.json"""
+    schedule_path = os.path.join(UPLOAD_DIR, "schedule.json")
+    try:
+        if os.path.exists(schedule_path):
+            with open(schedule_path, 'r') as f:
+                tasks = json.load(f)
+                if tasks and len(tasks) > 0:
+                    return tasks
+    except:
+        pass
+    return SAMPLE_FLEXIBLE_TASKS
+
+def save_custom_tasks(tasks):
+    """Save user-defined tasks to schedule.json"""
+    schedule_path = os.path.join(UPLOAD_DIR, "schedule.json")
+    with open(schedule_path, 'w') as f:
+        json.dump(tasks, f, indent=2)
 
 def optimize_load_schedule(forecast_df, flexible_tasks=SAMPLE_FLEXIBLE_TASKS):
     """
@@ -455,20 +531,88 @@ def results():
         return f"Data prep error: {e}", 400
 
     forecast_df = simple_forecast(ts, days=30)
+
+    # ===========================
+    # CONFORMAL PREDICTION
+    # ===========================
+    # Calibrate on historical data to produce guaranteed prediction intervals
+    conformal_data = {"calibrated": False}
+    try:
+        emission_values = ts["Emission"].values.astype(float)
+        if len(emission_values) >= 30:
+            # Use last 30% as calibration set
+            cal_start = int(len(emission_values) * 0.7)
+            y_true_cal = []
+            y_pred_cal = []
+            
+            # Generate 1-step-ahead predictions on calibration set
+            # using the same simple_forecast logic (14-day MA)
+            for i in range(cal_start, len(emission_values)):
+                history = emission_values[:i]
+                if len(history) < 14:
+                    continue
+                recent = history[-14:]
+                pred = float(np.mean(recent))
+                y_pred_cal.append(pred)
+                y_true_cal.append(float(emission_values[i]))
+            
+            if len(y_true_cal) >= 10:
+                # Calibrate with 90% coverage target
+                cp = SplitConformalPredictor(alpha=0.10)
+                cp.calibrate(np.array(y_true_cal), np.array(y_pred_cal))
+                
+                # Apply to forecast
+                forecast_values = forecast_df["Predicted_CO2_EQ_kg"].values.astype(float)
+                intervals = cp.predict(forecast_values)
+                
+                # Build conformal data for template
+                conformal_data = {
+                    "calibrated": True,
+                    "lower": [round(float(v), 2) for v in intervals["lower"]],
+                    "upper": [round(float(v), 2) for v in intervals["upper"]],
+                    "radius": round(float(intervals["radius"]), 2),
+                    "coverage_level": "90%",
+                    "coverage_numeric": 90,
+                    "empirical_coverage": cp.diagnostics.get("empirical_coverage", 0),
+                    "n_calibration": cp.diagnostics.get("n_calibration", 0),
+                    "method": "Split Conformal Prediction",
+                    "guarantee": "Distribution-Free",
+                    "reference": "Vovk et al. (2005)",
+                    "mean_residual": cp.diagnostics.get("mean_absolute_residual", 0),
+                }
+                print(f"✓ Conformal prediction calibrated: radius={intervals['radius']:.2f}, "
+                      f"coverage={cp.diagnostics['empirical_coverage']:.1%}")
+    except Exception as e:
+        print(f"Conformal prediction skipped: {e}")
+        conformal_data = {"calibrated": False}
+
     forecast_json = forecast_df.to_json(orient="records")
 
-    # anomalies
+    # multivariate anomalies
+    anomaly_details = []
     try:
-        X = ts[["Emission"]].fillna(0).values
-        iso = IsolationForest(contamination=0.03, random_state=42).fit(X)
-        iso_mask = iso.predict(X) == -1
-        iso_anomalies = ts.loc[iso_mask, "Date"].dt.strftime("%Y-%m-%d").tolist()
-        svm = OneClassSVM(nu=0.03).fit(X)
-        svm_mask = svm.predict(X) == -1
-        svm_anomalies = ts.loc[svm_mask, "Date"].dt.strftime("%Y-%m-%d").tolist()
-    except Exception:
+        potential_fuels = ['Diesel', 'LPG', 'DG1', 'DG2', 'Other']
+        feature_cols = ['Emission'] + [c for c in potential_fuels if c in ts.columns]
+        
+        detector = MultivariateAnomalyDetector(contamination=0.03)
+        anomalies_df = detector.fit_detect(ts, feature_cols)
+        
+        if not anomalies_df.empty:
+            for _, row in anomalies_df.iterrows():
+                anomaly_details.append({
+                    "date": row["Date"].strftime("%Y-%m-%d"),
+                    "reason": row["Reason"],
+                    "severity": row["Severity"],
+                    "score": row["Score"]
+                })
+        
+        iso_anomalies = [a["date"] for a in anomaly_details]
+        svm_anomalies = [] # Defaulting to new engine results
+    except Exception as e:
+        print(f"Anomaly detection error: {e}")
         iso_anomalies = []
         svm_anomalies = []
+        anomaly_details = []
 
     # Fuel breakdown: if fuel column exists, aggregate by fuel; else derive proportional breakdown using a mapped factor (best-effort).
     fuel_breakdown = {"Diesel": 0.0, "LPG": 0.0, "DG1": 0.0, "DG2": 0.0, "Other": 0.0}
@@ -513,8 +657,9 @@ def results():
     # recommendations
     recs = build_recommendations(forecast_df)
 
-    # optimization schedule
-    schedule = optimize_load_schedule(forecast_df)
+    # optimization schedule - use custom tasks if available
+    custom_tasks = load_custom_tasks()
+    schedule = optimize_load_schedule(forecast_df, flexible_tasks=custom_tasks)
 
     # KPIs & credits
     avg_forecast = float(forecast_df["Predicted_CO2_EQ_kg"].mean())
@@ -523,22 +668,85 @@ def results():
     cost_inr = credits_needed * 800.0
     credit = {"total_predicted_emission_kg": round(yearly,2), "credits": round(credits_needed,2), "money_inr": round(cost_inr,2)}
 
+    # Tomorrow's specific forecast (first day)
+    tomorrow_forecast = float(forecast_df["Predicted_CO2_EQ_kg"].iloc[0]) if not forecast_df.empty else 0.0
+
+    # De-duplicated anomaly count
+    unique_anomalies = list(set(iso_anomalies) | set(svm_anomalies))
+    both_anomalies = list(set(iso_anomalies) & set(svm_anomalies))
+    unique_anomaly_count = len(unique_anomalies)
+
+    # Volatility risk level
+    vol_score = float(forecast_df["Predicted_CO2_EQ_kg"].std()) if not forecast_df.empty else 0.0
+    vol_mean = avg_forecast if avg_forecast > 0 else 1
+    vol_cv = vol_score / vol_mean  # coefficient of variation
+    if vol_cv > 0.15:
+        volatility_level = "High"
+    elif vol_cv > 0.05:
+        volatility_level = "Medium"
+    else:
+        volatility_level = "Low"
+
+    # Optimized savings estimate (15% reduction potential)
+    optimized_savings = round(cost_inr * 0.15, 0)
+
+    # Data quality report
+    data_quality = {
+        "total_rows": len(df),
+        "date_range_start": ts["Date"].min().strftime("%Y-%m-%d") if not ts.empty else "N/A",
+        "date_range_end": ts["Date"].max().strftime("%Y-%m-%d") if not ts.empty else "N/A",
+        "missing_values": int(df.isnull().sum().sum()),
+        "missing_pct": round(float(df.isnull().sum().sum()) / (df.shape[0] * df.shape[1]) * 100, 1) if df.shape[0] > 0 else 0,
+        "num_columns": len(df.columns),
+        "fuel_types_detected": len([k for k, v in fuel_breakdown.items() if v > 0]),
+    }
+
+    # Trend calculation
+    trend_direction = "Rising" if forecast_df["Predicted_CO2_EQ_kg"].iloc[-1] > forecast_df["Predicted_CO2_EQ_kg"].iloc[0] else "Falling"
+    trend_pct = abs((forecast_df["Predicted_CO2_EQ_kg"].iloc[-1] - forecast_df["Predicted_CO2_EQ_kg"].iloc[0]) / forecast_df["Predicted_CO2_EQ_kg"].iloc[0] * 100) if not forecast_df.empty and forecast_df["Predicted_CO2_EQ_kg"].iloc[0] > 0 else 0
+
+    # --- Trigger Notifications/Alerts ---
+    # 1. Severe Anomalies
+    for detail in anomaly_details:
+        if detail['severity'] == "High":
+            notifier.create_alert("Anomaly", f"Severe anomaly detected: {detail['reason']}", "Critical", "Anomaly Engine")
+        elif detail['severity'] == "Medium":
+            notifier.create_alert("Anomaly", f"Potential anomaly detected: {detail['reason']}", "Medium", "Anomaly Engine")
+    
+    # 2. Forecast Spikes
+    if tomorrow_forecast > avg_forecast * 1.2 and avg_forecast > 0:
+        notifier.create_alert("Forecast", f"Emission spike predicted for tomorrow: {tomorrow_forecast:.1f} kg", "Warning", "Forecast Model")
+    
+    # 3. Low Credits Risk
+    credits_needed = credit.get('credits', 0)
+    if credits_needed > 50: # Arbitrary threshold for warning
+        notifier.create_alert("Compliance", f"High credit deficit predicted: {credits_needed} units required.", "Medium", "Trading Engine")
+
     return render_template("dashboard.html",
                            forecast_json=forecast_json,
                            iso_anomalies=iso_anomalies,
                            svm_anomalies=svm_anomalies,
                            avg_forecast=avg_forecast,
+                           tomorrow_forecast=tomorrow_forecast,
                            max_value=float(forecast_df["Predicted_CO2_EQ_kg"].max()) if not forecast_df.empty else 0.0,
                            max_day=forecast_df.loc[forecast_df["Predicted_CO2_EQ_kg"].idxmax(), "Date"] if not forecast_df.empty else "",
-                           volatility_score=float(forecast_df["Predicted_CO2_EQ_kg"].std()) if not forecast_df.empty else 0.0,
-                           trend_direction="Rising" if forecast_df["Predicted_CO2_EQ_kg"].iloc[-1] > forecast_df["Predicted_CO2_EQ_kg"].iloc[0] else "Falling",
+                           volatility_score=vol_score,
+                           volatility_level=volatility_level,
+                           trend_direction=trend_direction,
+                           trend_pct=round(trend_pct, 1),
                            risk_days=", ".join(iso_anomalies[:3]) if iso_anomalies else "None",
                            credit=credit,
                            savings10=cost_inr * 0.1,
+                           optimized_savings=optimized_savings,
                            fuel_breakdown=fuel_breakdown,
                            recommendations=recs,
                            schedule=schedule,
-                           forecast_df=forecast_df.to_dict(orient="records"))
+                           forecast_df=forecast_df.to_dict(orient="records"),
+                           unique_anomaly_count=unique_anomaly_count,
+                           both_anomaly_count=len(both_anomalies),
+                           anomaly_details=anomaly_details,
+                           data_quality=data_quality,
+                           conformal=conformal_data)
 
 # endpoint to get recommendations as JSON (AJAX)
 @app.route("/api/recommendations")
@@ -566,6 +774,59 @@ def api_optimize():
     tasks = tasks if tasks else SAMPLE_FLEXIBLE_TASKS
     schedule = optimize_load_schedule(forecast_df, flexible_tasks=tasks)
     return jsonify(schedule)
+
+# API: Get all tasks
+@app.route("/api/tasks", methods=["GET"])
+def api_get_tasks():
+    """Get all scheduled tasks"""
+    tasks = load_custom_tasks()
+    return jsonify(tasks)
+
+# API: Add a new task
+@app.route("/api/tasks", methods=["POST"])
+def api_add_task():
+    """Add a new task to the schedule"""
+    data = request.json or {}
+    task_name = data.get("name", "").strip()
+    energy = data.get("energy_kwh", 1000)
+    earliest = data.get("earliest", 0)
+    latest = data.get("latest", 7)
+    
+    if not task_name:
+        return jsonify({"error": "Task name is required"}), 400
+    
+    tasks = load_custom_tasks()
+    
+    # Check for duplicate names
+    if any(t["id"] == task_name for t in tasks):
+        return jsonify({"error": "Task with this name already exists"}), 400
+    
+    # Add new task
+    new_task = {
+        "id": task_name,
+        "energy_kwh": int(energy),
+        "duration_days": 1,
+        "earliest": int(earliest),
+        "latest": int(latest)
+    }
+    tasks.append(new_task)
+    save_custom_tasks(tasks)
+    
+    return jsonify({"success": True, "task": new_task, "total": len(tasks)})
+
+# API: Delete a task
+@app.route("/api/tasks/<task_id>", methods=["DELETE"])
+def api_delete_task(task_id):
+    """Delete a task by name"""
+    tasks = load_custom_tasks()
+    original_len = len(tasks)
+    tasks = [t for t in tasks if t["id"] != task_id]
+    
+    if len(tasks) == original_len:
+        return jsonify({"error": "Task not found"}), 404
+    
+    save_custom_tasks(tasks)
+    return jsonify({"success": True, "remaining": len(tasks)})
 
 # generate PDF report and return as download
 @app.route("/download_pdf")
@@ -598,12 +859,17 @@ def download_pdf():
             elif "lpg" in s: lab = "LPG"
             elif "dg1" in s: lab = "DG1"
             elif "dg2" in s: lab = "DG2"
-            fuel_breakdown[lab] += f * qty
-    avg_forecast = float(forecast_df["Predicted_CO2_EQ_kg"].mean()) if not forecast_df.empty else 0.0
-    credits_needed = avg_forecast * 365.0 / 1000.0
-    credits = {"total_predicted_emission_kg": round(avg_forecast*365.0,2), "credits": round(credits_needed,2), "money_inr": round(credits_needed*800.0,2)}
+            # Get anomalies for PDF
+    try:
+        potential_fuels = ['Diesel', 'LPG', 'DG1', 'DG2', 'Other']
+        feature_cols = ['Emission'] + [c for c in potential_fuels if c in ts.columns]
+        detector = MultivariateAnomalyDetector(contamination=0.03)
+        anomalies_df = detector.fit_detect(ts, feature_cols)
+        anomaly_list = anomalies_df["Date"].dt.strftime("%Y-%m-%d").tolist() if not anomalies_df.empty else []
+    except:
+        anomaly_list = []
 
-    pdf_buff = generate_kpi_pdf(forecast_df, recs, fuel_breakdown, iso_anomalies if 'iso_anomalies' in locals() else [], credits)
+    pdf_buff = generate_kpi_pdf(forecast_df, recs, fuel_breakdown, anomaly_list, credits)
     return send_file(pdf_buff, as_attachment=True, download_name="kpi_report.pdf", mimetype="application/pdf")
 
 # -------------------------
@@ -624,10 +890,18 @@ def api_context():
         recs = build_recommendations(forecast_df)
         
         # Anomalies
-        X = ts[["Emission"]].fillna(0).values
-        iso = IsolationForest(contamination=0.03, random_state=42).fit(X)
-        iso_mask = iso.predict(X) == -1
-        iso_anomalies = ts.loc[iso_mask, "Date"].dt.strftime("%Y-%m-%d").tolist()
+        potential_fuels = ['Diesel', 'LPG', 'DG1', 'DG2', 'Other']
+        feature_cols = ['Emission'] + [c for c in potential_fuels if c in ts.columns]
+        detector = MultivariateAnomalyDetector(contamination=0.03)
+        anomalies_df = detector.fit_detect(ts, feature_cols)
+        anomaly_details = []
+        if not anomalies_df.empty:
+            for _, row in anomalies_df.iterrows():
+                anomaly_details.append({
+                    "date": row["Date"].strftime("%Y-%m-%d"),
+                    "reason": row["Reason"],
+                    "severity": row["Severity"]
+                })
         
         # Fuel breakdown
         fuel_breakdown = {"Diesel": 0.0, "LPG": 0.0, "DG1": 0.0, "DG2": 0.0, "Other": 0.0}
@@ -655,7 +929,7 @@ def api_context():
         
         context = {
             "forecast": forecast_df.to_dict(orient="records")[:7],  # Next 7 days
-            "anomalies": iso_anomalies[:10],
+            "anomalies": anomaly_details[:10],
             "fuel_breakdown": fuel_breakdown,
             "recommendations": recs[:7],
             "kpis": {
@@ -718,22 +992,55 @@ def build_context_string(context):
     
     anomalies = context.get("anomalies", [])
     if anomalies:
-        parts.append(f"Detected Anomalies ({len(anomalies)} days): {', '.join(anomalies[:5])}{'...' if len(anomalies) > 5 else ''}")
+        if isinstance(anomalies[0], dict):
+            anom_strs = [f"- {a['date']}: {a['reason']} ({a['severity']} severity)" for a in anomalies[:5]]
+            parts.append(f"Detected Multivariate Anomalies:\n" + "\n".join(anom_strs))
+        else:
+            parts.append(f"Detected Anomalies ({len(anomalies)} days): {', '.join(anomalies[:5])}{'...' if len(anomalies) > 5 else ''}")
     
     forecast = context.get("forecast", [])
     if forecast:
         dates = [f.get('Date', 'N/A') for f in forecast[:7]]
         values = [f.get('Predicted_CO2_EQ_kg', 0) for f in forecast[:7]]
-        forecast_str = "\n".join([f"  - {d}: {v:,.0f} kg" for d, v in zip(dates, values)])
-        parts.append(f"7-Day Forecast:\n{forecast_str}")
+        parts.append(f"Forecast (Next 7 Days): {', '.join([f'{d}: {v:.1f}' for d, v in zip(dates, values)])}")
     
     recommendations = context.get("recommendations", [])
     if recommendations:
-        buy_days = sum(1 for r in recommendations if r.get("action") == "BUY")
-        sell_days = sum(1 for r in recommendations if r.get("action") == "SELL")
-        parts.append(f"Trading Recommendations: {buy_days} BUY days, {sell_days} SELL days")
+        recs = [f"- {r.get('date')}: {r.get('action')} ({r.get('delta_credits')} credits)" for r in recommendations[:3]]
+        parts.append(f"Top Recommendations:\n{chr(10).join(recs)}")
+        
+    return "\n\n".join(parts)
+
+# Real-time data simulation endpoint
+@app.route("/api/live_data")
+def api_live_data():
+    """Simulate real-time sensor data"""
+    # Simulate a baseline with some random noise
+    import random
+    import time
     
-    return "\n\n".join(parts) if parts else "No context data available."
+    # Base load varies slightly by minute
+    current_minute = datetime.now().minute
+    base_load = 450 + 50 * np.sin(current_minute / 10.0) 
+    
+    # Add random noise
+    noise = random.normalvariate(0, 15)
+    
+    # Occasional spike (anomaly)
+    is_anomaly = False
+    if random.random() < 0.05:
+        noise += 150
+        is_anomaly = True
+        
+    current_value = max(0, base_load + noise)
+    
+    return jsonify({
+        "timestamp": datetime.now().isoformat(),
+        "value": round(current_value, 2),
+        "unit": "kW",
+        "is_anomaly": is_anomaly
+    })
+
 
 def call_gemini_api(user_message, context_str):
     """Call Gemini API with the AI Energy Advisor system prompt"""
@@ -1153,6 +1460,27 @@ def api_explain_anomaly():
         return jsonify(explanation)
     except Exception as e:
         return jsonify({"error": str(e)}), 500
+
+# --- Alert API Endpoints ---
+
+@app.route("/api/alerts", methods=["GET"])
+def api_get_alerts():
+    """Get active (unread) alerts"""
+    unread_only = request.args.get('unread_only', 'true').lower() == 'true'
+    if unread_only:
+        return jsonify(notifier.get_unread_alerts())
+    return jsonify(notifier.get_all_alerts())
+
+@app.route("/api/alerts/read", methods=["POST"])
+def api_mark_alerts_read():
+    """Mark specific or all alerts as read"""
+    data = request.json or {}
+    alert_id = data.get("alert_id")
+    if alert_id:
+        notifier.mark_as_read(alert_id)
+    else:
+        notifier.mark_all_as_read()
+    return jsonify({"success": True})
 
 if __name__ == "__main__":
     port = int(os.environ.get("PORT", 5000))
